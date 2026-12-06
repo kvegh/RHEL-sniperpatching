@@ -1,5 +1,14 @@
 # Design decisions history
 
+## 2026-12-06 CET — Snapshot after installation kept, update before install, official collections (WF5, decided, not implemented)
+
+User decisions (2026-12-06 CET, WF5 review):
+- Failure handling: first fix the cause, then destroy and retest (refines the Satellite lifecycle rule; Destroy is the retest step, not the fix).
+- The snapshot after the Satellite installation and before the content sync stays: reverting to it is much faster than recreating the VM. Lean implementation without helpers: native Ansible on the hypervisor (shutdown and wait, `virsh snapshot-create-as` via `ansible.builtin.command` because `community.libvirt` has no snapshot module, start, wait); the 321-line `files/satellite_snapshot.py`, the set_stats artifacts and the JSON survey handoff go. The final snapshot after a successful build stays as decided.
+- RHEL is fully updated (and rebooted if needed) before the Satellite installation.
+- Use the official Red Hat certified Satellite collections, both of them: `redhat.satellite` (API objects) and `redhat.satellite_operations` (installer); the Community of Practice `infra.satellite_configuration` calls are replaced by them.
+- Standing rules restated by the user: no helper scripts; the project Ansible rules apply (certified content first, native modules, no scripts on managed nodes).
+
 ## 2026-12-06 CET — Download policy on_demand, measured, then revisited (WF5, decided; supersedes "Download policy stays immediate")
 
 User decision (2026-12-06 CET), after clarifying that the demo story does not depend on the download policy (the content view cutoff decides what clients see; with `on_demand` the sync stores metadata only and the Satellite fetches each package from the Red Hat CDN at its first install): the RHEL repositories use `on_demand`. The lean build measures and times every patching run including the on-demand download time per run (targeted CVE patch and full cutoff update); the policy is revisited with those numbers. Supersedes the earlier entry the same day that kept `immediate`. Why: much faster Satellite build and far less disk (estimate for `immediate`: about 70-120 GB for the Satellite VM, not measured); cost to check: first-install latency in the demo and CDN access needed during the demo.
