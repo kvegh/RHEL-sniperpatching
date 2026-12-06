@@ -1,5 +1,9 @@
 # Design decisions history
 
+## 2026-12-06 CET — Download policy stays immediate (WF5, decided)
+
+User decision (2026-12-06 CET, WF5 question 3): "We need a fast demo." The RHEL repositories keep the `immediate` download policy, so every demo patch runs from content already on the Satellite. Agent recommendation was `on_demand` (faster build, less disk); not chosen. Cost: longer Satellite build and more disk per fresh build (not measured yet; measure on the first lean build).
+
 ## 2026-12-06 07:14 CET — Satellite lifecycle rule for the lean rewrite (WF5, decided, not implemented)
 
 User decisions (2026-12-06 CET, WF5 review of the use case; read-only overview in the local analysis `sniper-analysis/00-overview.md`, question 1):
