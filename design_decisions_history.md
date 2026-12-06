@@ -1,5 +1,9 @@
 # Design decisions history
 
+## 2026-12-06 CET — Download policy on_demand, measured, then revisited (WF5, decided; supersedes "Download policy stays immediate")
+
+User decision (2026-12-06 CET), after clarifying that the demo story does not depend on the download policy (the content view cutoff decides what clients see; with `on_demand` the sync stores metadata only and the Satellite fetches each package from the Red Hat CDN at its first install): the RHEL repositories use `on_demand`. The lean build measures and times every patching run including the on-demand download time per run (targeted CVE patch and full cutoff update); the policy is revisited with those numbers. Supersedes the earlier entry the same day that kept `immediate`. Why: much faster Satellite build and far less disk (estimate for `immediate`: about 70-120 GB for the Satellite VM, not measured); cost to check: first-install latency in the demo and CDN access needed during the demo.
+
 ## 2026-12-06 CET — Download policy stays immediate (WF5, decided)
 
 User decision (2026-12-06 CET, WF5 question 3): "We need a fast demo." The RHEL repositories keep the `immediate` download policy, so every demo patch runs from content already on the Satellite. Agent recommendation was `on_demand` (faster build, less disk); not chosen. Cost: longer Satellite build and more disk per fresh build (not measured yet; measure on the first lean build).
