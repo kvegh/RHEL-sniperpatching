@@ -1,5 +1,14 @@
 # Design decisions history
 
+## 2026-12-06 07:14 CET — Satellite lifecycle rule for the lean rewrite (WF5, decided, not implemented)
+
+User decisions (2026-12-06 CET, WF5 review of the use case; read-only overview in the local analysis `sniper-analysis/00-overview.md`, question 1):
+- The Satellite is built fresh by the deployment when none exists (no saved, pre-synchronized Satellite image).
+- A deployment never changes or destroys an existing Satellite: Satellite with the final snapshot (taken as the last step of a successful build) is reused untouched and the deployment only creates the AAP objects; Satellite without the final snapshot stops the deployment (a build is running or failed).
+- Destroying happens only through an explicit Destroy job template.
+- Purpose: no deployment may ruin a Satellite someone is working on. No record of which AAP version built it is kept (user asked whether a vXY check is needed; this rule makes it unnecessary). Double runs on one AAP are prevented by `allow_simultaneous: false` of the deployer; across AAPs the documented one-instance-per-hypervisor rule applies (as Disconnected Windows and Active Directory).
+Alternatives considered: saved Satellite image (fast deploy, image upkeep and fixed identity); a vXY marker in the VM metadata (extra logic, not needed under this rule). Open: download policy (immediate or on_demand) and the other overview questions.
+
 ## 2026-11-16 — Verify the imported native checkpoint configuration
 
 Functional implementation: 339009520fd20b7eb431f719ca25764d0755d37e
