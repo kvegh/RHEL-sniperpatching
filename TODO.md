@@ -23,6 +23,13 @@ finding 2 is done at integration because the move to `playbooks/` needs it.
    ga_package_evr, condition, source) in the private inventory; keep if `demo/` needs them.
 10. Nit: `aap-infra.yml:9` documents `usecase_target_aap`, which is unused.
 
+11. Rule (2026-12-07 check): gap comment missing at `vms-destroy.yml` (`virsh destroy`), `demo-check.yml`
+    (`dnf updateinfo list`) and the snapshot commands in `vm-snapshot.yml`.
+12. Content priority (2026-12-07 check): `satellite-prepare.yml:61-76` says no module formats swap;
+    `community.general.filesystem` (`fstype: swap`) can, so `mkswap` can become a community module.
+13. rhel7 (kvegh/RHEL-sniperpatching-rhel7) copies the rhel9 demo playbooks; findings 3, 5, 6 and 11
+    apply there too where the same code was copied. Include rhel7 in the after-rewrite review.
+
 ## Demo visualization (kept as is, user decision 2026-12-07)
 
 `demo/` shows code excerpts of the previous implementation at the pinned commit `2fe10cd`; its
