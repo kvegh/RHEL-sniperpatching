@@ -1,5 +1,9 @@
 # Design decisions history
 
+## 2026-12-07 CET — Client registration with the certified rhc role (WF5, decided, not implemented)
+
+User decision (2026-12-07 CET): demo clients register to Satellite with the certified `redhat.rhel_system_roles.rhc` role (activation key, Satellite server) in both versions (rhel7, rhel9), replacing the Satellite-generated registration command run through `shell` (`playbooks/new/tasks/registration_client.yml:185-191`). To verify at implementation: the role's RHEL 7 support for the rhel7 version.
+
 ## 2026-12-07 CET — Two versions in two directories: rhel7 and rhel9 (WF5, decided, not implemented)
 
 User decisions (2026-12-06/07 CET, WF5 review):
