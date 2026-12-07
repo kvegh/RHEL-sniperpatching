@@ -1,5 +1,14 @@
 # Design decisions history
 
+## 2026-12-07 CET — Content view setup per version (WF5, decided, not implemented)
+
+User agreed (2026-12-07 CET, "Okay") after a line-by-line comparison of `playbooks/old/prepare_demo.yml` and `playbooks/new/prepare_demo.yml` (both worked):
+- Common core in both: lifecycle Library -> Test -> Prod, own content view without dependency solving, filters "original packages without errata" (include) and erratum date cutoff, publish, verify, promote, assign hosts.
+- rhel7 keeps the live cutoff derivation from the outstanding errata of the two workshop hosts (their patch level is not known beforehand); the custom filters `sniper_baseline_ids`/`sniper_baseline_plan` become plain Jinja.
+- rhel9 keeps the fixed RHEL 9.4 GA cutoff (2024-04-30) and the 10-CVE catalog; the catalog moves from `docs/rhel94-cve-candidates.json` into the private CaC (configuration data). The two-phase run (content-only, then host phase, two JTs for one playbook) becomes one step of the deploy workflow, because the infra playbook registers the clients with `rhc`.
+- rhel9 drops the extra published-package identity checks (`new/prepare_demo.yml:236-256`): the date filter already determines the content (agent proposal, agreed).
+- Each directory uses its own `redhat.satellite` version (3.14 filter `rule_state` vs 6.0 `content_view_filter_rule`).
+
 ## 2026-12-07 CET — rhel7 scope confirmed from the working code (WF5)
 
 Checked on the user's request (both versions worked): the workshop does not need to provide a content view. `playbooks/old/prepare_demo.yml` creates the demo's own lifecycle path (`:56-67`), content view on the workshop's already synchronized repositories (input `sniper_repositories`, `:68-76`), filters and versions, and moves the workshop hosts (`:240`); `playbooks/new/prepare_demo.yml` does the same with the same modules (`:85`, `:98`, `:284`). The rhel9 version additionally enables and synchronizes the repositories (`configure_satellite_content.yml`) and registers the clients (`register_demo_clients.yml`). The "Agent interpretation" of the entry "Scope of the rhel7 version" is thereby confirmed; the rhel7 preparation step stays.
