@@ -1,5 +1,9 @@
 # Design decisions history
 
+## 2026-12-07 CET — Version 1.0.0 for the lean rewrite (WF5, decided)
+
+User decision (2026-12-07 CET): the lean rewrite of this repository (rhel9) is released as 1.0.0 (MAJOR bump from 0.19.24: complete rewrite, new structure, new job template names). Set at integration.
+
 ## 2026-12-07 CET — Two public repositories per runtime, one private repository; repository renamed (WF5, decided)
 
 User decisions (2026-12-07 CET), after the finding that AAP installs a project's root `collections/requirements.yml` with precedence over the execution environment regardless of version (AAP 2.7 Develop guide, "Configure collections from source management"), so two directories in one repository cannot hold two runtimes (Core 2.15 + `redhat.satellite` 3.14 for RHEL 7, Core 2.20 + 6.0.0 for RHEL 9):
