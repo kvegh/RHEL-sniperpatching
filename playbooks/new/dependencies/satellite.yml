@@ -1,4 +1,0 @@
----
-collections:
-  - name: redhat.satellite
-    version: 6.0.0

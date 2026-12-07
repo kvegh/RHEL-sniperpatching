@@ -7,7 +7,7 @@
 # whose user and password become the initial administrator here
 # (SATELLITE_USERNAME, SATELLITE_PASSWORD) and whose URL names this host.
 # Variables: sniper_organization, sniper_location, sniper_installer_timeout,
-# sniper_manifest_file (copied there by playbooks/rhel9/aap-infra.yml).
+# sniper_manifest_file (copied there by playbooks/aap-infra.yml).
 
 - name: Install Satellite
   hosts: sniper_satellite

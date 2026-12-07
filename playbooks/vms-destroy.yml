@@ -2,7 +2,7 @@
 # Destroy the three VMs (Satellite, Test and Prod client): unregister the
 # Satellite from Red Hat, power the VMs off, remove their definitions with
 # their snapshots and disks. Keeps the base images and the DHCP reservations;
-# the AutoDeploy infra node (playbooks/rhel9/aap-infra.yml) creates the VMs
+# the AutoDeploy infra node (playbooks/aap-infra.yml) creates the VMs
 # again. The only way a Satellite is destroyed (user decision 2026-12-06);
 # failures: fix the cause, then destroy and retest.
 #

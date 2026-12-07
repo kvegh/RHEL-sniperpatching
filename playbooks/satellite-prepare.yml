@@ -10,7 +10,7 @@
 # Inventory: hypervisor, group sniper_satellite (host name = <libvirt VM
 # name>.<internal domain>). Variables: sniper_snapshots, sniper_swap_file,
 # sniper_swap_size, sniper_reboot_timeout. The VM was registered with the
-# Satellite repositories by playbooks/rhel9/aap-infra.yml.
+# Satellite repositories by playbooks/aap-infra.yml.
 
 - name: Stop when the Satellite is already built
   hosts: hypervisor

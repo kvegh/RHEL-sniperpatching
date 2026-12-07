@@ -62,8 +62,8 @@ The independent read-only check can also run separately from a complete cycle.
 
 On failure or an ambiguous result, stop and inspect the actual job and returned
 CV version before continuing; retain evidence and any publication candidate.
-See [recovery instructions](operations.md#recovery-and-repeat-behavior).
-This diagram documents the process; current OLD/NEW verification boundaries
-remain in the [presenter guide](../README.md#old-and-new-tracks).
+See [snapshots, revert and destroy](../README.md#snapshots-revert-and-destroy).
+This diagram documents the process; the job templates that implement it are
+listed in the [README](../README.md#job-templates).
 
 Return to the [quick guide](../TLDR.md) or [presenter instructions](../README.md).

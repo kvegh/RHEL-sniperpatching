@@ -9,7 +9,7 @@
 #     -e usecase_target_aap=<AAP VM name, for example aap27-v34> \
 #     -e usecase_secrets_dir=<absolute path of the -secrets checkout> \
 #     -e autodeploy_secrets_dir=<absolute path of the AutoDeploy private checkout> \
-#     playbooks/rhel9/aap-infra.yml
+#     playbooks/aap-infra.yml
 #
 # Configuration: aap-infra/*.yml of the -secrets checkout (plain: the VMs with
 # their DHCP reservations, the Satellite's Red Hat repositories) and its

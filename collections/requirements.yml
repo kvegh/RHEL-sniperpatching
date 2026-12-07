@@ -1,6 +1,6 @@
 ---
 # Collections of the rhel9 job templates (installed by the AAP project sync)
-# and of playbooks/rhel9/aap-infra.yml (installed by the AutoDeploy deployer's
+# and of playbooks/aap-infra.yml (installed by the AutoDeploy deployer's
 # infra node). Resolved through the target AAP's automation hub; the hub
 # endpoint and its credentials are AAP configuration, not repository content.
 # The versions the base hub does not have are synced by the private CaC
