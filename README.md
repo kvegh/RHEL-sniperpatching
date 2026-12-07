@@ -147,8 +147,12 @@ Steps without a module, each commented in the playbook:
 
 ## Limitations and untested
 
-- The first live build and the automated test have not run yet: the code passed
-  syntax checks only.
+- Tested: first live build and the automated test passed on 2026-12-07 (workflow
+  "RHEL sniper patching rhel9 - Deploy and test", all 17 steps; build about 37 min,
+  test cycle about 21 min). Measured with `on_demand`: targeted CVE patch about 20 s
+  (2 s of it download), full cutoff update about 4 min (20 s download).
+- Tested on one test hypervisor only; a rebuild after "Revert to post-install
+  snapshot" is affected by open review finding 1.
 - Open review findings: [TODO.md](TODO.md).
 - The demo visualization in `demo/` is unchanged and still maps its code excerpts to
   the previous implementation at a pinned commit.

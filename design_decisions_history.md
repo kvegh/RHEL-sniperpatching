@@ -1,5 +1,14 @@
 # Design decisions history
 
+## 2026-12-07 CET — on_demand confirmed with measured patch timings; first rhel9 build and test passed (WF5)
+
+User decision (2026-12-07 CET): the download policy stays `on_demand` (revisit of "Download policy on_demand, measured, then revisited"). Measured on the first build (v35 workflow job 141 "RHEL sniper patching rhel9 - Deploy and test", successful 15:07 CET, all 17 steps):
+- Targeted CVE patch, Test host, first fetch from the CDN: patch task 19.8 s, 4.0 MB downloaded in 2 s (Job 153).
+- Same CVE, Prod host, content already on the Satellite: 16.8 s, 4.0 MB in under 1 s (Job 157).
+- Full cutoff update, Test host: 4 min 05 s, 578 MB in 20 s (Job 160); the rest is installation, which `immediate` would not shorten.
+- Content foundation with `on_demand`: 7 min (Job 146).
+Build (prepare host to final snapshot) about 37 min; timed test cycle about 21 min; the workflow ends reverted to the final snapshot (demo-ready). Functional test PASS on code `af21b16` (rhel9 1.0.0) and private CaC `c4cfa5f`. One fix during the test: platform Python pinned on the Satellite (private `c4cfa5f`, see that repository's history).
+
 ## 2026-12-07 CET — 1.0.0 lean rewrite integrated (WF5, implemented)
 
 User go-ahead for the integration (2026-12-07); version 1.0.0 by user decision (entry "Version 1.0.0 for the lean rewrite"). Rewrite code: `ca53908`. Integration: `0f3043b`.
