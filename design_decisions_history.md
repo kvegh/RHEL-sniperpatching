@@ -1,5 +1,9 @@
 # Design decisions history
 
+## 2026-12-07 CET — Scope of the rhel7 version (WF5, decided, not implemented)
+
+User statement (2026-12-07 CET): "The workshop environment is provided completely with satellite and rhel hosts." The rhel7 version therefore builds no infrastructure and manages no Satellite installation or manifest. It automates the demo preparation on the provided Satellite (content view with the date cutoff, lifecycle Test/Prod, client assignment, as `playbooks/old/prepare_demo.yml` does today) and the demo jobs (incremental update, patch, check, promote, full update). Agent interpretation, to correct if the workshop also provides the content view: then the preparation step goes too. Connection values of a workshop (Satellite URL, credentials) are inputs in the private CaC.
+
 ## 2026-12-07 CET — Demo visualization kept as is (WF5, decided)
 
 User decision (2026-12-07 CET): the GitHub Pages walkthrough (`demo/`, its node tests and `.github/workflows/deploy-demo.yml`) is the visualization of the sniper demo and stays as is; the lean rewrite does not change it.
