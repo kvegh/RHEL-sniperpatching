@@ -2,7 +2,7 @@
 
 **Version: 0.19.24.**
 
-[Open the interactive RHEL patching mockup](https://kvegh.github.io/RHEL-sniperpatching/)
+[Open the interactive RHEL patching mockup](https://kvegh.github.io/RHEL-sniperpatching-rhel9/)
 to follow two fixed CVE/RHSA cycles through seven explanatory scenes: green
 baseline, CVE alert, Red Hat fix content, targeted CV, controlled Test Server/Prod Server
 rollout, the next maintenance window and broader Test Server/Prod Server updates. Rollout

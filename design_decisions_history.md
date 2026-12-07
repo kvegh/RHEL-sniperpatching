@@ -1,5 +1,13 @@
 # Design decisions history
 
+## 2026-12-07 CET — Two public repositories per runtime, one private repository; repository renamed (WF5, decided)
+
+User decisions (2026-12-07 CET), after the finding that AAP installs a project's root `collections/requirements.yml` with precedence over the execution environment regardless of version (AAP 2.7 Develop guide, "Configure collections from source management"), so two directories in one repository cannot hold two runtimes (Core 2.15 + `redhat.satellite` 3.14 for RHEL 7, Core 2.20 + 6.0.0 for RHEL 9):
+- One public repository per runtime: this repository was renamed from `kvegh/RHEL-sniperpatching` to `kvegh/RHEL-sniperpatching-rhel9` (history, issues kept; GitHub redirects the old URL); the new public repository `kvegh/RHEL-sniperpatching-rhel7` holds the workshop version. Supersedes the two-directory part of "Two versions in two directories: rhel7 and rhel9".
+- One shared private repository `kvegh/RHEL-sniperpatching-secrets`: its root sections serve rhel9 (read by the AutoDeploy deployer), a `rhel7/` section holds the workshop configuration.
+- Alternatives considered: a separate branch for the workshop project and EEs per version (agent proposals; the user judged the branch a workaround; EEs would reverse "requirements instead of EEs").
+- Done: repository renamed, description updated, `RHEL-sniperpatching-rhel7` created (public), GitHub Pages links updated to `https://kvegh.github.io/RHEL-sniperpatching-rhel9/` (Pages does not redirect after a rename). Pending: umbrella submodule, AutoDeploy catalog entry, README.
+
 ## 2026-12-07 CET — Content view setup per version (WF5, decided, not implemented)
 
 User agreed (2026-12-07 CET, "Okay") after a line-by-line comparison of `playbooks/old/prepare_demo.yml` and `playbooks/new/prepare_demo.yml` (both worked):

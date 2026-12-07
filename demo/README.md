@@ -1,6 +1,6 @@
 # Interactive RHEL sniperpatching mockup
 
-[Open the visualization](https://kvegh.github.io/RHEL-sniperpatching/).
+[Open the visualization](https://kvegh.github.io/RHEL-sniperpatching-rhel9/).
 
 Version **0.19.24**. This browser-only explanation is for security staff, Linux
 administrators and AAP administrators. It follows the checked-in NEW architecture
@@ -242,7 +242,7 @@ available for this first implementation; no browser/tool was installed.
 After publication, run the repeatable functional command against the actual site:
 
 ```sh
-node demo/tests/live.cjs https://kvegh.github.io/RHEL-sniperpatching/
+node demo/tests/live.cjs https://kvegh.github.io/RHEL-sniperpatching-rhel9/
 ```
 
 It downloads the four deployed assets with size/time limits, compares their bytes

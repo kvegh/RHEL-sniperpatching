@@ -1,6 +1,6 @@
 # RHEL sniper patching: quick guide
 
-[Interactive patching mockup](https://kvegh.github.io/RHEL-sniperpatching/) ·
+[Interactive patching mockup](https://kvegh.github.io/RHEL-sniperpatching-rhel9/) ·
 [Controls and verification](demo/README.md). The page explains two fixed cycles;
 it does not run AAP jobs or establish live patching results. Seven scenes per
 run show healthy baseline → CVE alert → Red Hat fix content → targeted CV →

@@ -128,7 +128,7 @@ e2e0fc80ec424503ff786af9831069b63cc5f152 and published by successful Pages run
 43813046943. Four deployed assets match and six interaction checks pass. It
 adds a code-grounded explanatory frontend;
 it leaves the automation and live-runtime evidence below unchanged. The
-[two-cycle GitHub Pages mockup](https://kvegh.github.io/RHEL-sniperpatching/)
+[two-cycle GitHub Pages mockup](https://kvegh.github.io/RHEL-sniperpatching-rhel9/)
 shows the user-selected Python and kernel stories. Implementation is
 45f2d6835446213c5c1075d17d3fed2267242937; the supported Pages-action correction is
 cc30e8406cbb6b9d1b410dcf559848508ecb8249. Pages run 43807803364 succeeded and
@@ -496,7 +496,7 @@ was started while preparing this handover.
 
 ## Project and source
 
-- Public project: [RHEL-sniperpatching](https://github.com/kvegh/RHEL-sniperpatching),
+- Public project: [RHEL-sniperpatching](https://github.com/kvegh/RHEL-sniperpatching-rhel9),
   a submodule of [AAP Advanced Features](https://github.com/kvegh/AAP-advanced-features).
 - Current demo version: **0.5.7**. Functional implementation: `2be30c7`.
   Source before this documentation checkpoint: `87a518f29245fc0c90a5c5ac4cf7ebe94bb3196e`.
