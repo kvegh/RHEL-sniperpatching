@@ -30,5 +30,7 @@ source-existence test fails locally (1 of 36). Revisit only if the page should s
 
 ## rhel7
 
-Rewrite on hold until a fresh workshop is available (repository `kvegh/RHEL-sniperpatching-rhel7`);
-`playbooks/old/` stays here as the reference until then.
+Done 2026-12-07: `kvegh/RHEL-sniperpatching-rhel7` 0.0.1, derived from this repository's demo
+playbooks at `394de33`, setup playbook for the workshop AAP; setup, preparation and four demo
+cycles passed in a workshop (see its `design_decisions_history.md`). Open: check on a fresh
+workshop that host and object names are identical; then `playbooks/old/` can go.
