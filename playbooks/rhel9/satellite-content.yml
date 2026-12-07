@@ -1,0 +1,57 @@
+---
+# Content foundation: enable the RHEL repositories of the demo (minor
+# release fixed, for example BaseOS and AppStream 9.4), set their download
+# policy and synchronize them. Build step of the workflow "RHEL sniper
+# patching rhel9 - Deploy and test", after the post-install snapshot.
+#
+# With download policy on_demand (user decision 2026-12-06) the sync stores
+# metadata only; the Satellite fetches each package from the Red Hat CDN at
+# its first install, which the patch job's timing shows.
+#
+# Credential: Satellite API. Variables: sniper_organization,
+# sniper_repositories (product, label, releasever, name), sniper_download_policy.
+
+- name: Configure the content foundation
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  module_defaults:
+    group/redhat.satellite.satellite:
+      ca_path: "{{ satellite_ca.path }}"
+  tasks:
+    - name: Trust the Satellite CA
+      ansible.builtin.import_tasks: tasks/satellite-ca.yml
+
+    # releasever only: the label already fixes the architecture, and the
+    # module matches the API's substitutions exactly.
+    - name: Enable the repositories of the demo's RHEL minor release
+      redhat.satellite.repository_set:
+        organization: "{{ sniper_organization }}"
+        product: "{{ item.product }}"
+        label: "{{ item.label }}"
+        repositories:
+          - releasever: "{{ item.releasever }}"
+        state: enabled
+      loop: "{{ sniper_repositories }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Set the download policy of the repositories
+      redhat.satellite.repository:
+        organization: "{{ sniper_organization }}"
+        product: "{{ item.product }}"
+        name: "{{ item.name }}"
+        content_type: yum
+        download_policy: "{{ sniper_download_policy }}"
+      loop: "{{ sniper_repositories }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Synchronize the repositories
+      redhat.satellite.repository_sync:
+        organization: "{{ sniper_organization }}"
+        product: "{{ item.product }}"
+        repository: "{{ item.name }}"
+      loop: "{{ sniper_repositories }}"
+      loop_control:
+        label: "{{ item.name }}"

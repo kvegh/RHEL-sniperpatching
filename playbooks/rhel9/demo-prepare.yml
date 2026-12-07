@@ -1,0 +1,116 @@
+---
+# Prepare the demo content: lifecycle Library -> Test -> Prod, the demo's own
+# content view on the RHEL repositories with the filters "original packages
+# without errata" (include) and the erratum date cutoff (RHEL GA), version
+# 1.0 published and promoted to Test and Prod, and one activation key per
+# environment, so each client registers straight into its environment.
+# Build step of the workflow "RHEL sniper patching rhel9 - Deploy and test"
+# (one step, user decision 2026-12-07), before the clients register, so no
+# host has to be moved afterwards.
+#
+# Idempotent: version 1.0 is published only when it does not exist.
+#
+# Credential: Satellite API. Variables: sniper_organization,
+# sniper_environments, sniper_content_view, sniper_filters,
+# sniper_baseline_end_date, sniper_repositories, sniper_activation_keys,
+# sniper_rhel_release.
+
+- name: Prepare the demo content
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  module_defaults:
+    group/redhat.satellite.satellite:
+      ca_path: "{{ satellite_ca.path }}"
+  tasks:
+    - name: Trust the Satellite CA
+      ansible.builtin.import_tasks: tasks/satellite-ca.yml
+
+    - name: Create the lifecycle environments Test and Prod
+      redhat.satellite.lifecycle_environment:
+        organization: "{{ sniper_organization }}"
+        name: "{{ item.name }}"
+        prior: "{{ item.prior }}"
+      loop:
+        - name: "{{ sniper_environments.test }}"
+          prior: Library
+        - name: "{{ sniper_environments.prod }}"
+          prior: "{{ sniper_environments.test }}"
+
+    - name: Create the demo content view
+      redhat.satellite.content_view:
+        organization: "{{ sniper_organization }}"
+        name: "{{ sniper_content_view }}"
+        repositories: "{{ repositories }}"
+        solve_dependencies: false
+      vars:
+        # The module takes name and product only.
+        repositories: >-
+          {{ sniper_repositories | map('dict2items') | map('selectattr', 'key', 'in', ['name', 'product'])
+             | map('items2dict') | list }}
+
+    # Packages that no erratum covers (part of the GA release) stay in.
+    - name: Create the filter of the original packages
+      redhat.satellite.content_view_filter:
+        organization: "{{ sniper_organization }}"
+        content_view: "{{ sniper_content_view }}"
+        name: "{{ sniper_filters.original_packages }}"
+        filter_type: rpm
+        inclusion: true
+        original_packages: true
+
+    # Collection 6 manages only the filter here; the rule is
+    # content_view_filter_rule.
+    - name: Create the erratum date filter
+      redhat.satellite.content_view_filter:
+        organization: "{{ sniper_organization }}"
+        content_view: "{{ sniper_content_view }}"
+        name: "{{ sniper_filters.cutoff }}"
+        filter_type: erratum
+        inclusion: true
+
+    - name: Include errata issued up to the RHEL GA cutoff
+      redhat.satellite.content_view_filter_rule:
+        organization: "{{ sniper_organization }}"
+        content_view: "{{ sniper_content_view }}"
+        content_view_filter: "{{ sniper_filters.cutoff }}"
+        date_type: issued
+        end_date: "{{ sniper_baseline_end_date }}"
+        types: [security, bugfix, enhancement]
+
+    # With version given, the module publishes only a missing version.
+    - name: Publish the GA baseline as version 1.0
+      redhat.satellite.content_view_version:
+        organization: "{{ sniper_organization }}"
+        content_view: "{{ sniper_content_view }}"
+        version: "1.0"
+        description: "GA baseline, errata up to {{ sniper_baseline_end_date }}"
+
+    # One environment per call, in path order: a version reaches an
+    # environment only after its prior one.
+    - name: Promote the GA baseline to Test, then Prod
+      redhat.satellite.content_view_version:
+        organization: "{{ sniper_organization }}"
+        content_view: "{{ sniper_content_view }}"
+        version: "1.0"
+        lifecycle_environments: ["{{ item }}"]
+      loop:
+        - "{{ sniper_environments.test }}"
+        - "{{ sniper_environments.prod }}"
+
+    # <environment label>/<content view label>: the CaC names are also
+    # valid labels. The release version pins the clients' $releasever to the
+    # demo's minor release, whose repositories are the only ones synchronized.
+    - name: Create one activation key per environment
+      redhat.satellite.activation_key:
+        organization: "{{ sniper_organization }}"
+        name: "{{ sniper_activation_keys[item] }}"
+        content_view_environments:
+          - "{{ sniper_environments[item] }}/{{ sniper_content_view }}"
+        release_version: "{{ sniper_rhel_release }}"
+        content_overrides: "{{ content_overrides }}"
+      loop: [test, prod]
+      vars:
+        content_overrides: >-
+          {{ sniper_repositories | map(attribute='label') | map('community.general.dict_kv', 'label')
+             | map('combine', {'override': 'enabled'}) | list }}

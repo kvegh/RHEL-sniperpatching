@@ -1,0 +1,313 @@
+---
+# Infra of the RHEL sniper patching rhel9 use case: the three VMs outside AAP.
+#
+# Run once per target AAP by the AutoDeploy use case deployer (infra node), as
+# a nested ansible-playbook inside the deployer's execution environment, with
+# localhost as the only inventory:
+#
+#   ansible-playbook --inventory localhost, --vault-id cac@<password file> \
+#     -e usecase_target_aap=<AAP VM name, for example aap27-v34> \
+#     -e usecase_secrets_dir=<absolute path of the -secrets checkout> \
+#     -e autodeploy_secrets_dir=<absolute path of the AutoDeploy private checkout> \
+#     playbooks/rhel9/aap-infra.yml
+#
+# Configuration: aap-infra/*.yml of the -secrets checkout (plain: the VMs with
+# their DHCP reservations, the Satellite's Red Hat repositories) and its
+# vaulted Satellite manifest file. The AutoDeploy private checkout is the
+# shared storage of values several use cases need (no copies here): from its
+# inventory file the internal network (address, DNS domain) and the automation
+# account with its keys; from its vault the SSH key and the Red Hat
+# organization + activation key. Then:
+#   1. hypervisor: each VM's DHCP reservation on the internal network (so the
+#      network's DNS answers <name>.<domain> and its reverse while the VM
+#      holds its lease), then the VMs that do not exist yet: the Satellite VM
+#      (RHEL 9.8 image) and the two demo clients (RHEL 9.4 GA image), each
+#      with host name, automation account, its reservation's MAC;
+#   2. a new Satellite VM: Red Hat registration with the Satellite
+#      repositories, root filesystem grown to the disk, the manifest copied
+#      for the install job template.
+# The Satellite itself is built by the workflow "RHEL sniper patching rhel9 -
+# Deploy and test" (hours), not here (the deployer gives this node one hour).
+#
+# Satellite lifecycle (user decision 2026-12-06): a deployment never changes
+# an existing Satellite. Satellite VM with the final snapshot: reused, nothing
+# here touches it; Satellite VM without it: a build is running or failed, so
+# this playbook stops the deployment. Destroying is only the job template
+# "RHEL sniper patching rhel9 - Destroy VMs".
+#
+# Rerunnable: a defined VM is left as it is.
+#
+# Needs in the execution environment: community.libvirt (VMs),
+# redhat.rhel_system_roles (rhc), community.general (filesystem), an SSH
+# client.
+
+- name: Read the configuration
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Require the AutoDeploy private checkout from the deployer
+      ansible.builtin.assert:
+        that: autodeploy_secrets_dir is defined and autodeploy_secrets_dir is directory
+        fail_msg: The deployer must pass autodeploy_secrets_dir (AutoDeploy v0.5.0 or later).
+
+    - name: Load the infra configuration
+      ansible.builtin.include_vars:
+        dir: "{{ usecase_secrets_dir }}/aap-infra"
+        extensions: [yml]
+
+    # Same vault password (vault ID cac). Under one name, so none of its
+    # values mixes with this use case's variables.
+    - name: Load the AutoDeploy vault (SSH key, Red Hat activation key)
+      ansible.builtin.include_vars:
+        file: "{{ autodeploy_secrets_dir }}/{{ sniper_infra_autodeploy_vault }}"
+        name: autodeploy_vault
+      no_log: true
+
+    # include_vars, not lookup + from_yaml: the file has !unsafe values, which
+    # only Ansible's own loader reads. Templating is lazy, so only the values
+    # picked below are evaluated.
+    - name: Load the AutoDeploy inventory file
+      ansible.builtin.include_vars:
+        file: "{{ autodeploy_secrets_dir }}/{{ sniper_infra_autodeploy_inventory.file }}"
+        name: autodeploy_inventory_file
+
+    - name: Pick the shared values of the AutoDeploy inventory
+      ansible.builtin.set_fact:
+        sniper_net: "{{ shared.net_internal }}"
+        sniper_ssh_port: "{{ shared.host_ssh_internal_port }}"
+        sniper_user: "{{ shared.host_automation_user }}"
+        sniper_user_keys: "{{ shared.host_authorized_keys[shared.host_automation_user] }}"
+        sniper_vms: "{{ [sniper_infra_satellite] + sniper_infra_clients }}"
+      vars:
+        shared: >-
+          {{ (autodeploy_inventory_file.controller_inventories
+              | selectattr('name', 'equalto', sniper_infra_autodeploy_inventory.name) | first).variables }}
+
+    # SSH needs the private key as a file; it lives only in this run's
+    # temporary directory and the last play removes it.
+    - name: Create a temporary file for the SSH private key
+      ansible.builtin.tempfile:
+        state: file
+        suffix: .key
+      register: sniper_infra_ssh_key
+
+    - name: Write the SSH private key
+      ansible.builtin.copy:
+        content: "{{ autodeploy_vault.vaulted_controller_credentials_hactar_ng_ansible_ngng_ssh_key_data }}"
+        dest: "{{ sniper_infra_ssh_key.path }}"
+        mode: "0600"
+      no_log: true
+
+    # The deployer's job runs on an AAP VM of the same internal network, so
+    # the hypervisor and the VMs are reached directly.
+    - name: Add the hypervisor
+      ansible.builtin.add_host:
+        name: hypervisor
+        ansible_host: "{{ sniper_net.address }}"
+        ansible_port: "{{ sniper_ssh_port }}"
+        ansible_user: "{{ sniper_user }}"
+        ansible_ssh_private_key_file: "{{ sniper_infra_ssh_key.path }}"
+        ansible_ssh_common_args: -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
+
+- name: Create the VMs on the hypervisor
+  hosts: hypervisor
+  gather_facts: false
+  become: true
+  vars:
+    infra: "{{ hostvars['localhost'] }}"
+    satellite: "{{ infra.sniper_infra_satellite }}"
+    vm_disk: "{{ infra.sniper_infra_vm_dir }}/{{ item.name }}.qcow2"
+    new_vms: "{{ infra.sniper_vms | rejectattr('name', 'in', defined_vms.stdout_lines) }}"
+  tasks:
+    # community.libvirt.virt_net command=modify adds a DHCP host entry live
+    # and persistent (network update), matched by MAC: unchanged when name
+    # and address are equal, so a rerun reports ok. dnsmasq then answers
+    # <name>.<network domain> (forward and reverse) for the VM's lease, which
+    # is what the Satellite installer needs for its own name.
+    - name: Add the VMs' DHCP reservations to the internal network
+      community.libvirt.virt_net:
+        name: "{{ infra.sniper_infra_network }}"
+        command: modify
+        xml: "<host mac='{{ item.mac }}' name='{{ item.name }}' ip='{{ item.ip }}'/>"
+      loop: "{{ infra.sniper_vms }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: List the defined VMs
+      ansible.builtin.command:
+        argv: [virsh, list, --all, --name]
+      register: defined_vms
+      changed_when: false
+
+    # community.libvirt has no snapshot module. libvirt keeps each snapshot's
+    # metadata in this file as long as the snapshot exists.
+    - name: Look for the final snapshot of an existing Satellite VM
+      ansible.builtin.stat:
+        path: "/var/lib/libvirt/qemu/snapshot/{{ satellite.name }}/{{ infra.sniper_infra_final_snapshot }}.xml"
+      register: satellite_final_snapshot
+      when: satellite.name in defined_vms.stdout_lines
+
+    - name: Stop when the Satellite VM exists without the final snapshot
+      ansible.builtin.fail:
+        msg: >-
+          The Satellite VM {{ satellite.name }} exists without the snapshot
+          {{ infra.sniper_infra_final_snapshot }}: its build is running or failed.
+          Let a running build finish; after a failure fix the cause, run the job template
+          "RHEL sniper patching rhel9 - Destroy VMs" and deploy again.
+      when:
+        - satellite.name in defined_vms.stdout_lines
+        - not satellite_final_snapshot.stat.exists
+
+    # A disk left by an earlier failed run is copied again, so a VM only ever
+    # starts from a fresh copy.
+    - name: Copy the base images to the new VMs' disks
+      ansible.builtin.copy:
+        src: "{{ item.image }}"
+        dest: "{{ vm_disk }}"
+        remote_src: true
+        mode: "0600"
+      loop: "{{ new_vms }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    # No module resizes a disk image file.
+    - name: Grow the new VMs' disks to their configured size
+      ansible.builtin.command:
+        argv: [qemu-img, resize, "{{ vm_disk }}", "{{ item.disk_size }}"]
+      loop: "{{ new_vms | selectattr('disk_size', 'defined') }}"
+      loop_control:
+        label: "{{ item.name }}"
+      changed_when: true
+
+    # No module edits a disk image offline; virt-customize is libguestfs'
+    # tool. Same first-boot preparation as the AIOps VMs: host name in the
+    # internal domain (the Satellite's FQDN, the clients' Satellite host
+    # names), login by key with sudo, unique machine-id, no registration from
+    # the image, no cloud-init (no data source here, it only delays the boot).
+    - name: Prepare the new VMs' disks for their first boot
+      ansible.builtin.command:
+        argv:
+          - virt-customize
+          - --add
+          - "{{ vm_disk }}"
+          - --no-network
+          - --hostname
+          - "{{ item.name }}.{{ infra.sniper_net.domain }}"
+          - --run-command
+          - "id {{ infra.sniper_user }} || useradd {{ infra.sniper_user }}"
+          - --ssh-inject
+          - "{{ infra.sniper_user }}:string:{{ infra.sniper_user_keys | join('\n') }}"
+          - --write
+          - "/etc/sudoers.d/{{ infra.sniper_user }}:{{ infra.sniper_user }} ALL=(ALL) NOPASSWD: ALL\n"
+          - --chmod
+          - "0440:/etc/sudoers.d/{{ infra.sniper_user }}"
+          - --truncate
+          - /etc/machine-id
+          - --run-command
+          - subscription-manager clean
+          - --uninstall
+          - cloud-init
+          - --selinux-relabel
+      loop: "{{ new_vms }}"
+      loop_control:
+        label: "{{ item.name }}"
+      changed_when: true
+
+    - name: Create and start the new VMs
+      community.libvirt.virt_install:
+        name: "{{ item.name }}"
+        import: true
+        osinfo:
+          name: "{{ item.osinfo }}"
+        vcpus: "{{ item.vcpus }}"
+        memory: "{{ item.memory_mib }}"
+        disks:
+          - path: "{{ vm_disk }}"
+            format: qcow2
+        networks:
+          - network: "{{ infra.sniper_infra_network }}"
+            mac:
+              address: "{{ item.mac }}"
+        autostart: true
+      loop: "{{ new_vms }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    # Only a new Satellite VM gets the next play; an existing one stays
+    # untouched. The clients need nothing more here: they register to the
+    # Satellite in the workflow.
+    - name: Add a new Satellite VM for its preparation
+      ansible.builtin.add_host:
+        name: "{{ satellite.name }}"
+        groups: sniper_new_satellite
+        ansible_host: "{{ satellite.ip }}"
+        ansible_user: "{{ infra.sniper_user }}"
+        ansible_ssh_private_key_file: "{{ infra.sniper_infra_ssh_key.path }}"
+        ansible_ssh_common_args: -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
+      when: satellite.name not in defined_vms.stdout_lines
+
+- name: Prepare a new Satellite VM
+  hosts: sniper_new_satellite
+  gather_facts: false
+  become: true
+  vars:
+    infra: "{{ hostvars['localhost'] }}"
+    satellite: "{{ infra.sniper_infra_satellite }}"
+  tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+        timeout: "{{ infra.sniper_infra_wait_timeout }}"
+
+    # RHEL updates and the Satellite packages come from the Red Hat CDN.
+    # Destroy VMs unregisters again.
+    - name: Register with Red Hat and enable the Satellite repositories
+      ansible.builtin.include_role:
+        name: redhat.rhel_system_roles.rhc
+      vars:
+        rhc_organization: "{{ infra.autodeploy_vault.vaulted_controller_credentials_red_hat_subscription_ngng_org_id }}"
+        rhc_auth:
+          activation_keys:
+            keys:
+              - "{{ infra.autodeploy_vault.vaulted_controller_credentials_red_hat_subscription_ngng_activation_key }}"
+        rhc_repositories: "{{ satellite.repositories }}"
+      no_log: true
+
+    # No module grows a partition. growpart answers NOCHANGE with rc 1 when
+    # the partition already fills the disk.
+    - name: Grow the root partition to the end of the disk
+      ansible.builtin.command:
+        # noqa below: ansible-lint renders root as a string, where .partition is a method.
+        argv: [growpart, "{{ satellite.root.disk }}", "{{ satellite.root.partition }}"]  # noqa: jinja[invalid]
+      register: sniper_growpart
+      changed_when: sniper_growpart.rc == 0
+      failed_when: sniper_growpart.rc != 0 and 'NOCHANGE' not in sniper_growpart.stdout
+
+    # No certified module grows a filesystem (the storage role does not
+    # resize partitions); community.general does.
+    - name: Grow the root XFS filesystem to the partition
+      community.general.filesystem:
+        dev: "{{ satellite.root.disk }}{{ satellite.root.partition }}"
+        fstype: xfs
+        resizefs: true
+
+    # The install job template imports it (redhat.satellite.subscription_manifest
+    # reads a local file, and only this playbook has the private checkout and
+    # its vault password). copy decrypts the vaulted file on the way.
+    - name: Copy the Satellite manifest to the Satellite VM
+      ansible.builtin.copy:
+        src: "{{ usecase_secrets_dir }}/{{ infra.sniper_infra_manifest.src }}"
+        dest: "{{ infra.sniper_infra_manifest.dest }}"
+        owner: root
+        group: root
+        mode: "0600"
+
+- name: Clean up
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Remove the SSH private key file
+      ansible.builtin.file:
+        path: "{{ sniper_infra_ssh_key.path }}"
+        state: absent

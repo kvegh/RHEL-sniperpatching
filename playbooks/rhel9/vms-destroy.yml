@@ -1,0 +1,57 @@
+---
+# Destroy the three VMs (Satellite, Test and Prod client): unregister the
+# Satellite from Red Hat, power the VMs off, remove their definitions with
+# their snapshots and disks. Keeps the base images and the DHCP reservations;
+# the AutoDeploy infra node (playbooks/rhel9/aap-infra.yml) creates the VMs
+# again. The only way a Satellite is destroyed (user decision 2026-12-06);
+# failures: fix the cause, then destroy and retest.
+#
+# Inventory: hypervisor and the groups sniper_satellite, sniper_test,
+# sniper_prod (host name = <libvirt VM name>.<internal domain>). The clients
+# are registered to the Satellite only, which goes with them.
+
+- name: Unregister the Satellite from Red Hat
+  hosts: sniper_satellite
+  gather_facts: false
+  become: true
+  # A VM that is already gone has nothing to unregister.
+  ignore_unreachable: true
+  tasks:
+    - name: Unregister
+      ansible.builtin.include_role:
+        name: redhat.rhel_system_roles.rhc
+      vars:
+        rhc_state: absent
+
+- name: Destroy the VMs
+  hosts: hypervisor
+  gather_facts: false
+  become: true
+  vars:
+    vms: >-
+      {{ (groups['sniper_satellite'] + groups['sniper_test'] + groups['sniper_prod'])
+         | map('split', '.') | map('first') | list }}
+  tasks:
+    - name: Power the VMs off
+      ansible.builtin.command:
+        argv: [virsh, destroy, "{{ item }}"]
+      loop: "{{ vms }}"
+      register: destroy_power_off
+      changed_when: destroy_power_off.rc == 0
+      failed_when:
+        - destroy_power_off.rc != 0
+        - "'is not running' not in destroy_power_off.stderr"
+        - "'failed to get domain' not in destroy_power_off.stderr"
+
+    # --snapshots-metadata: libvirt refuses to undefine a VM with snapshots
+    # otherwise. --remove-all-storage deletes the VM's own disk (the internal
+    # snapshots are inside it), never a base image.
+    - name: Remove the VM definitions, snapshots and disks
+      ansible.builtin.command:
+        argv: [virsh, undefine, "{{ item }}", --snapshots-metadata, --remove-all-storage]
+      loop: "{{ vms }}"
+      register: destroy_undefine
+      changed_when: destroy_undefine.rc == 0
+      failed_when:
+        - destroy_undefine.rc != 0
+        - "'failed to get domain' not in destroy_undefine.stderr"

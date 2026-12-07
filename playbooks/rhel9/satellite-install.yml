@@ -1,0 +1,61 @@
+---
+# Install Satellite with the certified installer role, open its firewall
+# service and import the subscription manifest. Second build step of the
+# workflow "RHEL sniper patching rhel9 - Deploy and test".
+#
+# Credentials: the SSH machine credential and the Satellite API credential,
+# whose user and password become the initial administrator here
+# (SATELLITE_USERNAME, SATELLITE_PASSWORD) and whose URL names this host.
+# Variables: sniper_organization, sniper_location, sniper_installer_timeout,
+# sniper_manifest_file (copied there by playbooks/rhel9/aap-infra.yml).
+
+- name: Install Satellite
+  hosts: sniper_satellite
+  gather_facts: false
+  become: true
+  vars:
+    satellite_username: "{{ lookup('ansible.builtin.env', 'SATELLITE_USERNAME') }}"
+    satellite_password: "{{ lookup('ansible.builtin.env', 'SATELLITE_PASSWORD') }}"
+  tasks:
+    # The role installs the satellite package and runs satellite-installer.
+    # The initial administrator goes on the installer's command line, as in
+    # the Satellite guide; no_log keeps it out of the job output.
+    - name: Install Satellite with the certified installer role
+      ansible.builtin.include_role:
+        name: redhat.satellite_operations.installer
+        apply:
+          no_log: true
+      vars:
+        satellite_installer_scenario: satellite
+        satellite_installer_package: satellite
+        satellite_installer_timeout: "{{ sniper_installer_timeout }}"
+        satellite_installer_no_colors: true
+        satellite_installer_options:
+          - "--foreman-initial-organization {{ sniper_organization | quote }}"
+          - "--foreman-initial-location {{ sniper_location | quote }}"
+          - "--foreman-initial-admin-username {{ satellite_username | quote }}"
+          - "--foreman-initial-admin-password {{ satellite_password | quote }}"
+
+    # RH-Satellite-6 is the firewalld service the satellite package ships.
+    - name: Open the Satellite ports
+      ansible.builtin.include_role:
+        name: redhat.rhel_system_roles.firewall
+      vars:
+        firewall:
+          - service: RH-Satellite-6
+            state: enabled
+            permanent: true
+            runtime: true
+
+    # Runs on the Satellite itself: the manifest file is here, and the module
+    # talks to the local API with the CA the installer just published.
+    - name: Import the subscription manifest
+      redhat.satellite.subscription_manifest:
+        server_url: "https://{{ inventory_hostname }}"
+        username: "{{ satellite_username }}"
+        password: "{{ satellite_password }}"
+        ca_path: /var/www/html/pub/katello-server-ca.crt
+        organization: "{{ sniper_organization }}"
+        manifest_path: "{{ sniper_manifest_file }}"
+        state: present
+      no_log: true

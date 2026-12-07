@@ -1,0 +1,54 @@
+---
+# Demo: the routine update. Synchronize the repositories, move the erratum
+# date cutoff of the content view to the requested date, publish a new
+# version and promote it to Test (Prod follows with "Promote to Prod" after
+# the test). Then "Patch host" without IDs updates Test to that level.
+#
+# Survey: sniper_update_end_date (YYYY-MM-DD). Not idempotent on purpose:
+# every run publishes a new version (the routine update of the demo); a
+# repeat only adds another version with the same content.
+#
+# Credential: Satellite API. Variables: sniper_organization,
+# sniper_repositories, sniper_content_view, sniper_filters,
+# sniper_environments.
+
+- name: Publish the cutoff update to Test
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  module_defaults:
+    group/redhat.satellite.satellite:
+      ca_path: "{{ satellite_ca.path }}"
+  tasks:
+    - name: Trust the Satellite CA
+      ansible.builtin.import_tasks: tasks/satellite-ca.yml
+
+    # With download policy on_demand this fetches metadata only.
+    - name: Synchronize the repositories
+      redhat.satellite.repository_sync:
+        organization: "{{ sniper_organization }}"
+        product: "{{ item.product }}"
+        repository: "{{ item.name }}"
+      loop: "{{ sniper_repositories }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Include errata issued up to the new cutoff
+      redhat.satellite.content_view_filter_rule:
+        organization: "{{ sniper_organization }}"
+        content_view: "{{ sniper_content_view }}"
+        content_view_filter: "{{ sniper_filters.cutoff }}"
+        date_type: issued
+        end_date: "{{ sniper_update_end_date }}"
+        types: [security, bugfix, enhancement]
+
+    # Without version the module publishes; the new version is in Library
+    # at once, so this promotes it to Test only.
+    - name: Publish a new version and promote it to Test
+      redhat.satellite.content_view_version:
+        organization: "{{ sniper_organization }}"
+        content_view: "{{ sniper_content_view }}"
+        description: "Routine update, errata up to {{ sniper_update_end_date }}"
+        lifecycle_environments:
+          - Library
+          - "{{ sniper_environments.test }}"

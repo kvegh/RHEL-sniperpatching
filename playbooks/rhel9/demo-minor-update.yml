@@ -1,0 +1,131 @@
+---
+# Demo: create a minor content view version for the requested CVEs or
+# advisories and promote it to Test. The version serving Test gets exactly
+# the advisories that fix the request (incremental update, dependencies
+# included); Prod keeps its version until "Promote to Prod".
+#
+# Survey: sniper_patch_id (CVE and/or RHSA IDs). Rerun safe: advisories the
+# Test version already has are not added again; nothing missing, no new
+# version.
+#
+# Credential: Satellite API. Variables: sniper_organization,
+# sniper_content_view, sniper_environments.
+
+- name: Create a minor update for Test
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - vars/requested-ids.yml
+  vars:
+    server_url: "{{ lookup('ansible.builtin.env', 'SATELLITE_SERVER_URL') }}"
+    advisories: "{{ requested_errata.results | map(attribute='resources') | flatten | map(attribute='errata_id') | unique | list }}"
+    environment_ids: "{{ content_view.content_view.environments | items2dict(key_name='name', value_name='id') }}"
+    test_version: >-
+      {{ content_view.content_view.versions
+         | selectattr('environment_ids', 'contains', environment_ids[sniper_environments.test]) | first }}
+    missing_advisories: >-
+      {{ advisories | difference(present_errata.results | map(attribute='resources') | flatten
+                                 | map(attribute='errata_id') | list) }}
+    # Only after the incremental update: its version has the highest ID.
+    new_version: "{{ updated_content_view.content_view.versions | sort(attribute='id') | last }}"
+  module_defaults:
+    group/redhat.satellite.satellite:
+      ca_path: "{{ satellite_ca.path }}"
+  tasks:
+    - name: Require at least one CVE or advisory ID
+      ansible.builtin.assert:
+        that: sniper_requested_ids | length > 0
+        fail_msg: "Enter CVE IDs (CVE-2024-6387) or Red Hat advisories (RHSA-2024:4312)."
+
+    - name: Trust the Satellite CA
+      ansible.builtin.import_tasks: tasks/satellite-ca.yml
+
+    - name: Find the advisories of each requested ID
+      redhat.satellite.resource_info:
+        organization: "{{ sniper_organization }}"
+        resource: errata
+        search: "{{ omit if item is match('CVE-') else 'errata_id = ' ~ item }}"
+        params: "{{ {'cve': item} if item is match('CVE-') else omit }}"
+      loop: "{{ sniper_requested_ids }}"
+      register: requested_errata
+
+    # A typo or an ID outside the demo's repositories would otherwise give a
+    # smaller update without notice.
+    - name: Require an advisory for every requested ID
+      ansible.builtin.assert:
+        that: item.resources | length > 0
+        fail_msg: "{{ item.item }} has no advisory in the Satellite's repositories."
+      loop: "{{ requested_errata.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Read the content view
+      redhat.satellite.content_view_info:
+        organization: "{{ sniper_organization }}"
+        name: "{{ sniper_content_view }}"
+      register: content_view
+
+    - name: Find the advisories the Test version already has
+      redhat.satellite.resource_info:
+        resource: errata
+        params:
+          content_view_version_id: "{{ test_version.id }}"
+        search: "errata_id = {{ item }}"
+      loop: "{{ advisories }}"
+      register: present_errata
+
+    # No redhat.satellite module does an incremental update (gap in 6.0.0),
+    # so the Katello API directly; the module's own wait follows.
+    - name: Create the minor version with the missing advisories
+      ansible.builtin.uri:
+        url: "{{ server_url }}/katello/api/content_view_versions/incremental_update"
+        method: POST
+        url_username: "{{ lookup('ansible.builtin.env', 'SATELLITE_USERNAME') }}"
+        url_password: "{{ lookup('ansible.builtin.env', 'SATELLITE_PASSWORD') }}"
+        force_basic_auth: true
+        ca_path: "{{ satellite_ca.path }}"
+        body_format: json
+        body:
+          content_view_version_environments:
+            - content_view_version_id: "{{ test_version.id }}"
+              environment_ids: []
+          add_content:
+            errata_ids: "{{ missing_advisories }}"
+          resolve_dependencies: true
+          description: "{{ missing_advisories | join(', ') }} on top of {{ test_version.version }}"
+        status_code: [200, 202]
+      register: incremental_update
+      changed_when: true
+      when: missing_advisories | length > 0
+
+    - name: Wait for the incremental update
+      redhat.satellite.wait_for_task:
+        task: "{{ incremental_update.json.id }}"
+        timeout: 3600
+      when: missing_advisories | length > 0
+
+    - name: Read the content view with the new version
+      redhat.satellite.content_view_info:
+        organization: "{{ sniper_organization }}"
+        name: "{{ sniper_content_view }}"
+      register: updated_content_view
+      when: missing_advisories | length > 0
+
+    # Library first: a version reaches an environment only after its prior one.
+    - name: Promote the minor version to Library, then Test
+      redhat.satellite.content_view_version:
+        organization: "{{ sniper_organization }}"
+        content_view: "{{ sniper_content_view }}"
+        version: "{{ new_version.version }}"
+        lifecycle_environments: ["{{ item }}"]
+      loop:
+        - Library
+        - "{{ sniper_environments.test }}"
+      when: missing_advisories | length > 0
+
+    - name: Show what Test serves
+      ansible.builtin.debug:
+        msg: >-
+          Test serves version {{ new_version.version if missing_advisories else test_version.version }}
+          with {{ advisories | join(', ') }}{{ ' (already there)' if not missing_advisories else '' }}.

@@ -1,0 +1,20 @@
+---
+# Collections of the rhel9 job templates (installed by the AAP project sync)
+# and of playbooks/rhel9/aap-infra.yml (installed by the AutoDeploy deployer's
+# infra node). Resolved through the target AAP's automation hub; the hub
+# endpoint and its credentials are AAP configuration, not repository content.
+# The versions the base hub does not have are synced by the private CaC
+# (aap-content/hub_requirements/).
+collections:
+  # Certified
+  - name: redhat.satellite             # Satellite API (content, activation keys, manifest)
+    version: 6.0.0
+  - name: redhat.satellite_operations  # installer role
+    version: 4.0.0
+  - name: redhat.rhel_system_roles     # rhc, firewall; same pin as AutoDeploy
+    version: 1.120.5
+  # Community: no certified content for these modules.
+  - name: community.libvirt            # VMs and reservations (aap-infra.yml), same pin as AutoDeploy
+    version: 2.4.0
+  - name: community.general            # filesystem resize (aap-infra.yml), same pin as AutoDeploy
+    version: 13.5.0

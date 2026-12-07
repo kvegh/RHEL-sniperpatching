@@ -1,0 +1,52 @@
+---
+# Demo: patch the client of one lifecycle environment. With CVE or advisory
+# IDs: only the packages that fix them (dnf upgrade-minimal); without IDs: a
+# full update to everything its content view version offers. Reboots when
+# the update needs it.
+#
+# The output shows the duration of the patch task and dnf's download summary
+# lines: with download policy on_demand the Satellite fetches each package
+# from the Red Hat CDN at its first install, which this timing includes
+# (user decision 2026-12-06: measure every patch run).
+#
+# Survey: sniper_environment (test or prod), sniper_patch_id (CVE and/or RHSA
+# IDs, empty for a full update). Rerun safe: dnf installs nothing that is
+# already installed.
+#
+# Inventory: groups sniper_test, sniper_prod. Variables: sniper_reboot_timeout.
+
+- name: Patch the client of the selected environment
+  hosts: "sniper_{{ sniper_environment }}"
+  gather_facts: false
+  become: true
+  vars_files:
+    - vars/requested-ids.yml
+  tasks:
+    # ansible.builtin.dnf filters by security/bugfix type, not by CVE or
+    # advisory ID, and does not return dnf's download lines.
+    - name: Patch with dnf
+      ansible.builtin.command:
+        argv: >-
+          {{ ['dnf', '--assumeyes', 'upgrade-minimal'] + sniper_dnf_filters
+             if sniper_dnf_filters else ['dnf', '--assumeyes', 'upgrade'] }}
+      environment:
+        LC_ALL: C
+      register: sniper_patch
+      changed_when: "'Nothing to do.' not in sniper_patch.stdout"
+
+    - name: Show the patch duration and the download summary
+      ansible.builtin.debug:
+        msg: "{{ ['Patch task duration: ' ~ sniper_patch.delta] + sniper_patch.stdout_lines | select('match', '^Total') | list }}"
+
+    # No module reports whether an update needs a reboot. rc 1: reboot needed.
+    - name: Check whether the update needs a reboot
+      ansible.builtin.command:
+        argv: [dnf, needs-restarting, --reboothint]
+      register: sniper_reboot_hint
+      changed_when: false
+      failed_when: sniper_reboot_hint.rc not in [0, 1]
+
+    - name: Reboot after the update
+      ansible.builtin.reboot:
+        reboot_timeout: "{{ sniper_reboot_timeout }}"
+      when: sniper_reboot_hint.rc == 1

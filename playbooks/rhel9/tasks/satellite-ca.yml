@@ -1,0 +1,22 @@
+---
+# Trust the Satellite's own CA in this job: the plays point the
+# redhat.satellite modules at it (module_defaults ca_path: satellite_ca.path).
+# Read from the Satellite at run time, never stored in the CaC: every rebuilt
+# Satellite has a new CA. /pub over plain HTTP is the Satellite's documented
+# CA download; on the internal network that first-use trust is accepted
+# (no host identity checks, user decision 2026-12-07). The Satellite is the
+# host of the credential's URL (SATELLITE_SERVER_URL). The file lives in the
+# job's own container and goes with it.
+
+- name: Create a file for the Satellite CA
+  ansible.builtin.tempfile:
+    state: file
+    suffix: .crt
+  register: satellite_ca
+
+- name: Download the Satellite CA
+  ansible.builtin.get_url:
+    url: "http://{{ lookup('ansible.builtin.env', 'SATELLITE_SERVER_URL') | urlsplit('hostname') }}/pub/katello-server-ca.crt"
+    dest: "{{ satellite_ca.path }}"
+    mode: "0644"
+    force: true

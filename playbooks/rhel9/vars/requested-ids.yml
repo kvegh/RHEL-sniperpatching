@@ -1,0 +1,11 @@
+---
+# The CVE and advisory IDs of the survey input sniper_patch_id (any
+# separators), and the matching dnf filter options: --cve=<CVE> for CVEs,
+# --advisory=<ID> for Red Hat advisories (RHSA, RHBA, RHEA).
+sniper_requested_ids: >-
+  {{ sniper_patch_id | default('') | upper
+     | regex_findall('CVE-[0-9]{4}-[0-9]+|RH[SBE]A-[0-9]{4}:[0-9]+') | unique }}
+sniper_dnf_filters: >-
+  {{ sniper_requested_ids
+     | map('regex_replace', '^(CVE-.*)$', '--cve=\1')
+     | map('regex_replace', '^(RH[SBE]A-.*)$', '--advisory=\1') | list }}

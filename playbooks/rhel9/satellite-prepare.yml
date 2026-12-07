@@ -1,0 +1,89 @@
+---
+# Prepare the Satellite host for the installation: RHEL fully updated
+# (rebooted when needed) and swap. First build step of the workflow
+# "RHEL sniper patching rhel9 - Deploy and test".
+#
+# Stops when the Satellite is already built (final snapshot): a deployment
+# never changes a built Satellite (user decision 2026-12-06). Use the demo job
+# templates on it, or Revert to final snapshot / Destroy VMs.
+#
+# Inventory: hypervisor, group sniper_satellite (host name = <libvirt VM
+# name>.<internal domain>). Variables: sniper_snapshots, sniper_swap_file,
+# sniper_swap_size, sniper_reboot_timeout. The VM was registered with the
+# Satellite repositories by playbooks/rhel9/aap-infra.yml.
+
+- name: Stop when the Satellite is already built
+  hosts: hypervisor
+  gather_facts: false
+  become: true
+  vars:
+    satellite_vm: "{{ groups['sniper_satellite'] | first | split('.') | first }}"
+  tasks:
+    # community.libvirt has no snapshot module. libvirt keeps each snapshot's
+    # metadata in this file as long as the snapshot exists.
+    - name: Look for the final snapshot of the Satellite VM
+      ansible.builtin.stat:
+        path: "/var/lib/libvirt/qemu/snapshot/{{ satellite_vm }}/{{ sniper_snapshots.final }}.xml"
+      register: satellite_final_snapshot
+
+    - name: Stop the build of a built Satellite
+      ansible.builtin.assert:
+        that: not satellite_final_snapshot.stat.exists
+        fail_msg: >-
+          The Satellite VM {{ satellite_vm }} has the final snapshot {{ sniper_snapshots.final }}:
+          it is built and is never rebuilt by a deployment. Run the demo job templates,
+          or "Revert to final snapshot"; to rebuild, run "Destroy VMs" and deploy again.
+
+- name: Prepare the Satellite host
+  hosts: sniper_satellite
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Update RHEL completely before the Satellite installation
+      ansible.builtin.dnf:
+        name: "*"
+        state: latest
+        update_only: true
+
+    # No module reports whether an update needs a reboot. rc 1: reboot needed.
+    - name: Check whether the update needs a reboot
+      ansible.builtin.command:
+        argv: [dnf, needs-restarting, --reboothint]
+      register: sniper_reboot_hint
+      changed_when: false
+      failed_when: sniper_reboot_hint.rc not in [0, 1]
+
+    - name: Reboot after the update
+      ansible.builtin.reboot:
+        reboot_timeout: "{{ sniper_reboot_timeout }}"
+      when: sniper_reboot_hint.rc == 1
+
+    # The Satellite guide asks for swap; the RHEL KVM image has none. No module
+    # creates or formats a swap file: three commands, each only for a new file.
+    - name: Allocate the swap file
+      ansible.builtin.command:
+        argv: [fallocate, --length, "{{ sniper_swap_size }}", "{{ sniper_swap_file }}"]
+        creates: "{{ sniper_swap_file }}"
+      register: sniper_swap_allocated
+
+    - name: Restrict the swap file to root
+      ansible.builtin.file:
+        path: "{{ sniper_swap_file }}"
+        mode: "0600"
+
+    - name: Format the new swap file
+      ansible.builtin.command:
+        argv: [mkswap, "{{ sniper_swap_file }}"]
+      when: sniper_swap_allocated is changed
+      changed_when: true
+
+    - name: Enable the new swap file
+      ansible.builtin.command:
+        argv: [swapon, "{{ sniper_swap_file }}"]
+      when: sniper_swap_allocated is changed
+      changed_when: true
+
+    - name: Enable the swap file at boot
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        line: "{{ sniper_swap_file }} none swap defaults 0 0"

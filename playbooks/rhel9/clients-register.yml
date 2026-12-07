@@ -1,0 +1,40 @@
+---
+# Register the two demo clients to the Satellite with the certified rhc role:
+# the Test client with the Test activation key, the Prod client with the Prod
+# one, so each lands in its lifecycle environment with the GA baseline.
+# Build step of the workflow "RHEL sniper patching rhel9 - Deploy and test",
+# after "Prepare demo" (which creates the keys).
+#
+# Inventory: groups sniper_satellite, sniper_test, sniper_prod. Variables:
+# sniper_organization_label, sniper_activation_keys.
+
+- name: Register the demo clients to the Satellite
+  hosts: sniper_test:sniper_prod
+  gather_facts: false
+  become: true
+  vars:
+    satellite_fqdn: "{{ groups['sniper_satellite'] | first }}"
+    environment_key: "{{ 'test' if inventory_hostname in groups['sniper_test'] else 'prod' }}"
+  tasks:
+    # The Satellite's consumer package points subscription-manager at the
+    # Satellite and installs its CA (Satellite guide). The rhc role has no
+    # input for a server CA. The package is unsigned; it comes from the
+    # Satellite's /pub, the same first-use trust as tasks/satellite-ca.yml.
+    - name: Install the Satellite's consumer configuration
+      ansible.builtin.dnf:
+        name: "http://{{ satellite_fqdn }}/pub/katello-ca-consumer-latest.noarch.rpm"
+        disable_gpg_check: true
+        state: present
+
+    # Insights off: the demo clients report to the Satellite only.
+    - name: Register with the activation key of the client's environment
+      ansible.builtin.include_role:
+        name: redhat.rhel_system_roles.rhc
+      vars:
+        rhc_organization: "{{ sniper_organization_label }}"
+        rhc_auth:
+          activation_keys:
+            keys:
+              - "{{ sniper_activation_keys[environment_key] }}"
+        rhc_insights:
+          state: absent

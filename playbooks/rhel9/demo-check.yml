@@ -1,0 +1,79 @@
+---
+# Demo: check that the client of one lifecycle environment is fixed. Passes
+# when, for every requested CVE or advisory, dnf lists the fixing advisory
+# as installed and none as still outstanding, and no reboot is pending (user
+# decision 2026-12-07: dnf updateinfo plus reboot check).
+#
+# Survey: sniper_environment (test or prod), sniper_patch_id (CVE and/or RHSA
+# IDs; empty: every CVE of the demo catalog, the check after the full
+# update). Read only.
+#
+# Inventory: groups sniper_test, sniper_prod. Variables: sniper_cve_catalog
+# (CVE, advisory, component, fixed package build), shown for the presenter.
+
+- name: Check the client of the selected environment
+  hosts: "sniper_{{ sniper_environment }}"
+  gather_facts: false
+  vars_files:
+    - vars/requested-ids.yml
+  vars:
+    catalog_cves: "{{ sniper_cve_catalog | map(attribute='cve') | list }}"
+    check_filters: "{{ sniper_dnf_filters or catalog_cves | map('regex_replace', '^', '--cve=') | list }}"
+    advisory_line: 'RH[SBE]A-[0-9]{4}:[0-9]+'
+    not_installed: "{{ installed.results | rejectattr('stdout', 'search', advisory_line) | map(attribute='item') | list }}"
+    still_outstanding: "{{ outstanding.results | selectattr('stdout', 'search', advisory_line) | map(attribute='item') | list }}"
+  tasks:
+    - name: List the installed advisories of each requested ID
+      ansible.builtin.command:
+        argv: [dnf, --quiet, updateinfo, list, --installed, "{{ item }}"]
+      environment:
+        LC_ALL: C
+      loop: "{{ check_filters }}"
+      register: installed
+      changed_when: false
+
+    - name: List the outstanding advisories of each requested ID
+      ansible.builtin.command:
+        argv: [dnf, --quiet, updateinfo, list, --available, "{{ item }}"]
+      environment:
+        LC_ALL: C
+      loop: "{{ check_filters }}"
+      register: outstanding
+      changed_when: false
+
+    # No module reports whether an update needs a reboot. rc 1: reboot needed.
+    - name: Check whether a reboot is pending
+      ansible.builtin.command:
+        argv: [dnf, needs-restarting, --reboothint]
+      register: reboot_hint
+      changed_when: false
+      failed_when: reboot_hint.rc not in [0, 1]
+
+    - name: Read the installed packages
+      ansible.builtin.package_facts:
+
+    - name: Show the catalog entries with the installed builds
+      ansible.builtin.debug:
+        msg:
+          cve: "{{ item.cve }} ({{ item.component }}, {{ item.advisory }})"
+          fixed_in: "{{ item.fixed_package.name }}-{{ item.fixed_package.evr }}"
+          installed: "{{ ansible_facts.packages[item.fixed_package.name] | default('not installed') }}"
+      loop: "{{ sniper_cve_catalog }}"
+      loop_control:
+        label: "{{ item.cve }}"
+      when: >-
+        item.cve in (sniper_requested_ids or catalog_cves)
+        or item.advisory in sniper_requested_ids
+
+    # Advisory lines only: subscription-manager's dnf plugin may add a status line.
+    - name: Require every requested ID fixed and no reboot pending
+      ansible.builtin.assert:
+        that:
+          - not_installed | length == 0
+          - still_outstanding | length == 0
+          - reboot_hint.rc == 0
+        fail_msg: >-
+          Not installed: {{ not_installed | join(', ') or 'none' }};
+          outstanding: {{ still_outstanding | join(', ') or 'none' }};
+          reboot pending: {{ reboot_hint.rc == 1 }}.
+        success_msg: "Fixed: {{ check_filters | join(', ') }}; no reboot pending."

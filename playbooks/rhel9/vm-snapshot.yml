@@ -1,0 +1,110 @@
+---
+# Cold snapshot of the three VMs (Satellite, Test and Prod client) with one
+# name, or revert of all three to it.
+#
+# Job template variables:
+#   sniper_snapshot         post_install or final: key of sniper_snapshots
+#                           (inventory), which holds the snapshot names
+#   sniper_snapshot_action  create or revert
+#
+# post_install: Satellite installed, before the content sync; final: build
+# complete. Both cover all three VMs, so a revert always gives a consistent
+# set (at post_install the clients are still unregistered).
+# Create: shut a VM down, take an internal snapshot of the stopped VM, start
+# it again; a VM that already has the snapshot is left as it is (rerun safe).
+# Revert: power off, revert, start; not idempotent on purpose (it discards
+# the VMs' current state), safe to repeat.
+# Both wait until the VMs answer SSH and the Satellite serves its API.
+#
+# Inventory: hypervisor and the groups sniper_satellite, sniper_test,
+# sniper_prod (host name = <libvirt VM name>.<internal domain>).
+
+- name: Snapshot or revert the VMs on the hypervisor
+  hosts: hypervisor
+  gather_facts: false
+  become: true
+  vars:
+    snapshot_name: "{{ sniper_snapshots[sniper_snapshot] }}"
+    vms: >-
+      {{ (groups['sniper_satellite'] + groups['sniper_test'] + groups['sniper_prod'])
+         | map('split', '.') | map('first') | list }}
+  tasks:
+    # community.libvirt has no snapshot module. libvirt keeps each snapshot's
+    # metadata in this file as long as the snapshot exists.
+    - name: Look for the snapshot's metadata
+      ansible.builtin.stat:
+        path: "/var/lib/libvirt/qemu/snapshot/{{ item }}/{{ snapshot_name }}.xml"
+      loop: "{{ vms }}"
+      register: snapshot_metadata
+      when: sniper_snapshot_action == 'create'
+
+    - name: Take the snapshot of each VM that has none
+      when: sniper_snapshot_action == 'create'
+      vars:
+        vms_to_snapshot: >-
+          {{ snapshot_metadata.results | rejectattr('stat.exists') | map(attribute='item') | list }}
+      block:
+        - name: Shut the VMs down
+          community.libvirt.virt:
+            name: "{{ item }}"
+            state: shutdown
+          loop: "{{ vms_to_snapshot }}"
+
+        # libvirt reports "shutdown" already while the guest is still stopping;
+        # its QEMU process (and pid file) is gone only once the VM is off.
+        - name: Wait until the VMs are off
+          ansible.builtin.wait_for:
+            path: "/run/libvirt/qemu/{{ item }}.pid"
+            state: absent
+            timeout: "{{ sniper_vm_shutdown_timeout }}"
+          loop: "{{ vms_to_snapshot }}"
+
+        - name: Take the snapshot of the stopped VMs
+          ansible.builtin.command:
+            argv: [virsh, snapshot-create-as, --domain, "{{ item }}", --name, "{{ snapshot_name }}"]
+          loop: "{{ vms_to_snapshot }}"
+          changed_when: true
+
+    - name: Revert the VMs to the snapshot
+      when: sniper_snapshot_action == 'revert'
+      block:
+        # Off first: reverting a running VM to a snapshot of a stopped one
+        # would need virsh --force.
+        - name: Power the VMs off
+          community.libvirt.virt:
+            name: "{{ item }}"
+            state: destroyed
+          loop: "{{ vms }}"
+
+        - name: Revert the VMs
+          ansible.builtin.command:
+            argv: [virsh, snapshot-revert, --domain, "{{ item }}", --snapshotname, "{{ snapshot_name }}"]
+          loop: "{{ vms }}"
+          changed_when: true
+
+    - name: Start the VMs
+      community.libvirt.virt:
+        name: "{{ item }}"
+        state: running
+      loop: "{{ vms }}"
+
+- name: Wait for the VMs
+  hosts: sniper_satellite:sniper_test:sniper_prod
+  gather_facts: false
+  tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+        timeout: "{{ sniper_vm_boot_timeout }}"
+
+    # /rhsm/status answers without login once Candlepin and Katello run, so
+    # the next job template finds a working Satellite. The installer
+    # published the CA under /pub.
+    - name: Wait until the Satellite serves its API
+      ansible.builtin.uri:
+        url: "https://{{ inventory_hostname }}/rhsm/status"
+        ca_path: /var/www/html/pub/katello-server-ca.crt
+      register: satellite_status
+      until: satellite_status.status == 200
+      retries: "{{ (sniper_vm_boot_timeout / 10) | int }}"
+      delay: 10
+      when: inventory_hostname in groups['sniper_satellite']
