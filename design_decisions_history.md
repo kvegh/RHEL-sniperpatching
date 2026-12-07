@@ -1,5 +1,9 @@
 # Design decisions history
 
+## 2026-12-07 CET — Host identity checks dropped in both versions (WF5, decided, not implemented)
+
+User decision (2026-12-07 CET): "drop both if no real functionality". Dropped in rhel7 and rhel9: VM UUID/MAC and machine-id comparisons against stored values (`playbooks/new/prepare_satellite_host.yml:76`, `tasks/registration_client.yml:12-13`) and the per-run SSH host-key pin files (`tasks/ssh_pin.yml` and the `always` cleanups in 10 playbooks), with their stored values in `controller_hosts.yaml`. Assessment: none provides demo functionality; fresh rhel9 VMs would fail them, and keeping them would need job-written state. Accepted residual risk (agent note): without host-key pins the jobs use AAP's default (no host key checking) like the other use cases; for rhel9 inside the internal network irrelevant, for the rhel7 workshop hosts reached over the internet small but not zero.
+
 ## 2026-12-07 CET — Client registration with the certified rhc role (WF5, decided, not implemented)
 
 User decision (2026-12-07 CET): demo clients register to Satellite with the certified `redhat.rhel_system_roles.rhc` role (activation key, Satellite server) in both versions (rhel7, rhel9), replacing the Satellite-generated registration command run through `shell` (`playbooks/new/tasks/registration_client.yml:185-191`). To verify at implementation: the role's RHEL 7 support for the rhel7 version.
