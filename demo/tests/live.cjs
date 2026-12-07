@@ -7,7 +7,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const assets = ['index.html', 'src/styles.css', 'src/scenario.js', 'src/app.js'];
-const defaultUrl = 'https://kvegh.github.io/RHEL-sniperpatching/';
+const defaultUrl = 'https://kvegh.github.io/RHEL-sniperpatching-rhel9/';
 const maximumAssetBytes = 1024 * 1024;
 
 async function download(base, asset, directory) {

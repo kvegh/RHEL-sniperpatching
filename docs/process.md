@@ -1,6 +1,6 @@
 # RHEL sniperpatching cycle
 
-[Open the interactive two-cycle mockup](https://kvegh.github.io/RHEL-sniperpatching/)
+[Open the interactive two-cycle mockup](https://kvegh.github.io/RHEL-sniperpatching-rhel9/)
 or read its [controls, source mapping and test scope](../demo/README.md).
 The diagram below is the compact reference sequence.
 
