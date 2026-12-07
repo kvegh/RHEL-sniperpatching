@@ -6,7 +6,7 @@
 # localhost as the only inventory:
 #
 #   ansible-playbook --inventory localhost, --vault-id cac@<password file> \
-#     -e usecase_target_aap=<AAP VM name, for example aap27-v34> \
+#     -e usecase_target_aap=<AAP VM name, for example aap27-vXY> \
 #     -e usecase_secrets_dir=<absolute path of the -secrets checkout> \
 #     -e autodeploy_secrets_dir=<absolute path of the AutoDeploy private checkout> \
 #     playbooks/aap-infra.yml
