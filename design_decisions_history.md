@@ -1,5 +1,9 @@
 # Design decisions history
 
+## 2026-12-07 CET — rhel7: one self-configuring setup playbook per workshop AAP (WF5, decided, supersedes the CaC apply job)
+
+User decisions (2026-12-07 CET): a workshop may have about 20 participants, each with an own AAP; applying from the production AAP would need 20 tokens. Therefore the rhel7 version gets one playbook (`setup.yml` in `kvegh/RHEL-sniperpatching-rhel7`) that runs as a job template in each workshop AAP and configures that AAP itself with `ansible.controller` modules (project, inventory with the two hosts, credentials, demo job templates). Values are fixed in the playbook (user: a CoP filetree + dispatch would be overkill); no secrets and no environment values in the public repository; passwords as launch inputs or from workshop-provided credentials. Whether host names and the Satellite address are identical in every workshop instance is checked on a fresh workshop the user rolls out for testing. Supersedes "rhel7 objects reach a workshop AAP through a CaC apply job" and the planned `rhel7/` section of the private repository (not needed). Exception to the rule "all configuration in the private repository", approved by the user for this case: generic object definitions in the public rhel7 repository, because participants cannot read the private repository.
+
 ## 2026-12-07 CET — Version 1.0.0 for the lean rewrite (WF5, decided)
 
 User decision (2026-12-07 CET): the lean rewrite of this repository (rhel9) is released as 1.0.0 (MAJOR bump from 0.19.24: complete rewrite, new structure, new job template names). Set at integration.
