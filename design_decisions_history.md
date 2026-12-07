@@ -1,5 +1,13 @@
 # Design decisions history
 
+## 2026-12-07 CET — Two versions in two directories: rhel7 and rhel9 (WF5, decided, not implemented)
+
+User decisions (2026-12-06/07 CET, WF5 review):
+- The remote workshop demo must keep working, automated as well: two versions stay, in two directories (option "one code base with environment differences as configuration" was proposed by the agent and not chosen).
+- Names: `playbooks/rhel7/` (remote workshop: existing Satellite and AAP, two RHEL 7.9 clients, Core 2.15 with `redhat.satellite` 3.14.0, required because Core 2.17+ cannot manage Python 2.7 hosts) and `playbooks/rhel9/` (local: Satellite and two RHEL 9.4 clients built on the test hypervisor, Core 2.20, `redhat.satellite` 6.0.0). They replace `playbooks/old/` and `playbooks/new/`.
+- Both directories are rewritten lean, no helpers in either; the rhel7 AAP configuration moves from the vaulted old file into plain private CaC like rhel9 (secrets inline vaulted).
+Agent choice (to confirm at implementation): job template names follow the directory, e.g. "RHEL sniper patching rhel9 - Patch host".
+
 ## 2026-12-06 CET — Snapshot after installation kept, update before install, official collections (WF5, decided, not implemented)
 
 User decisions (2026-12-06 CET, WF5 review):
