@@ -1,6 +1,6 @@
 # TODO
 
-## Findings of the quick review after the rhel9 rewrite (2026-12-07, not fixed yet)
+## Findings of the quick review after the rhel9 rewrite (2026-12-07; 2 done, the others open)
 
 Quick agent review of `playbooks/rhel9/` and its private CaC (code at `2b53e15`): no bug that
 breaks the first live run as written. To fix in the after-rewrite review (planned later);
@@ -9,7 +9,7 @@ finding 2 is done at integration because the move to `playbooks/` needs it.
 1. Bug: `vm-snapshot.yml:34-66` keeps an existing snapshot of the same name, so after a rebuild
    from the post-install snapshot, "Snapshot final" keeps the old final snapshot and a later
    revert returns to the pre-rebuild state. Fix: delete the existing snapshot before creating it.
-2. Integration: project URL still `kvegh/RHEL-sniperpatching.git` (works via redirect), job
+2. Done at integration (`0f3043b`, private `79fc227`): project URL was `kvegh/RHEL-sniperpatching.git` (worked via redirect), job
    template paths `playbooks/rhel9/...` must follow the move to `playbooks/`.
 3. Rule: `demo-minor-update.yml:80-100` carries the Satellite password in `uri` without `no_log`.
 4. Rule: `aap-infra.yml:137` uses `virsh list` where `community.libvirt.virt` `list_vms` exists;

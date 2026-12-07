@@ -1,5 +1,26 @@
 # Design decisions history
 
+## 2026-12-07 CET — 1.0.0 lean rewrite integrated (WF5, implemented)
+
+User go-ahead for the integration (2026-12-07); version 1.0.0 by user decision (entry "Version 1.0.0 for the lean rewrite"). Rewrite code: `ca53908`. Integration: `0f3043b`.
+- Moved: `playbooks/rhel9/` to `playbooks/` (with `tasks/`, `vars/`); path comments in the playbooks and `collections/requirements.yml` follow.
+- Removed (old rhel9 code and what only served it; Git history keeps them): `playbooks/new/`, `tests/` (synthetic tests of the old code), `surveys/`, `examples/demo-vars.yml`, `current_status_for_handover.md`, the docs of the removed implementation (`docs/` implementation, new-satellite, new-baseline, new-cycle-acceptance, cop-qualification, testing, operations, release-notes, the three review records, `rhel94-cve-candidates.md`), `ansible.cfg` (its inventory pointed at `playbooks/old/`; the other two settings are not needed in AAP, the sibling use cases have none: Agent choice).
+- Kept: `playbooks/old/` (reference for the rhel7 rewrite), `demo/` with `.github/workflows/deploy-demo.yml` (user decision "Demo visualization kept as is"), `docs/process.md` (linked from `demo/index.html` and `demo/README.md`; its two links to removed docs now point at README sections), `docs/rhel94-cve-candidates.json` (loaded by `demo/tests/scenario.test.cjs`).
+- README.md and TLDR.md rewritten for the new code; VERSION 1.0.0. Review finding 2 (TODO.md) done: the private CaC job templates and project URL follow (private repository `79fc227`), the AutoDeploy catalog entry names this repository's infra playbook (`5004816`), the umbrella submodule points here.
+- Known consequence (Agent choice to follow the explicit removal instruction): the demo test "every step has a unique deep link and a real code source" checks that the mapped `playbooks/new/` files exist locally and now fails (35 of 36 pass). The published page is unaffected: its source links point at the pinned commit `2fe10cd`. The workflow runs the tests only on changes to `demo/`. Fix needs a user decision, because the demo is to stay unchanged.
+
+Agent choices of the rhel9 rewrite (`ca53908`, private `ee2587c`), not user decisions, to confirm or change in the after-rewrite review:
+- Agent choice: "Prepare demo" (content view, activation keys) runs before "Register clients", so the clients register straight into Test/Prod and no host is moved.
+- Agent choice: CDN registration of the Satellite, root filesystem grow and manifest copy happen in the infra playbook (deployer infra node), not in a job template.
+- Agent choice: the infra playbook enforces the Satellite lifecycle rule (stops on a Satellite VM without the final snapshot); "Prepare Satellite host" stops on one with it.
+- Agent choice: both snapshots (post-install, final) cover all three VMs, so a revert gives a consistent set.
+- Agent choice: the manifest is copied decrypted to the Satellite VM (path from the CaC) for the install job template.
+- Agent choice: the `katello-ca-consumer` package is installed before the `rhc` role registers a client.
+- Agent choice: the Satellite CA is read at run time over HTTP from `/pub` (first-use trust on the internal network).
+- Agent choice: the Satellite administrator password goes to the installer on the command line, protected with `no_log`.
+- Agent choice: empty IDs mean a full update ("Patch host") or all catalog CVEs ("Check patch").
+- Agent choice: sizing in the private CaC (Satellite 24 GiB memory, 4 vCPUs, 150 GB disk; clients 2 GiB, 2 vCPUs) and object naming ("RHEL sniper patching rhel9 - <step>", label `sniper_rhel9`, snapshot and content object names).
+
 ## 2026-12-07 CET — rhel7: one self-configuring setup playbook per workshop AAP (WF5, decided, supersedes the CaC apply job)
 
 User decisions (2026-12-07 CET): a workshop may have about 20 participants, each with an own AAP; applying from the production AAP would need 20 tokens. Therefore the rhel7 version gets one playbook (`setup.yml` in `kvegh/RHEL-sniperpatching-rhel7`) that runs as a job template in each workshop AAP and configures that AAP itself with `ansible.controller` modules (project, inventory with the two hosts, credentials, demo job templates). Values are fixed in the playbook (user: a CoP filetree + dispatch would be overkill); no secrets and no environment values in the public repository; passwords as launch inputs or from workshop-provided credentials. Whether host names and the Satellite address are identical in every workshop instance is checked on a fresh workshop the user rolls out for testing. Supersedes "rhel7 objects reach a workshop AAP through a CaC apply job" and the planned `rhel7/` section of the private repository (not needed). Exception to the rule "all configuration in the private repository", approved by the user for this case: generic object definitions in the public rhel7 repository, because participants cannot read the private repository.
