@@ -1,5 +1,9 @@
 # Design decisions history
 
+## 2026-12-07 CET — Manifest: rhel9 imports the vaulted manifest on every build, rhel7 none (WF5, decided, not implemented)
+
+User decisions (2026-12-07 CET): the rhel7 version manages no manifest (the workshop provides it). The rhel9 version imports the vaulted manifest `vaults/manifests/satellite-manifest.zip.vault` of the private repository on every fresh build with the certified `redhat.satellite.subscription_manifest` module: it is the same local Satellite, only reinstalled, and the manifest stays in the private repository (not shared). Agent note: if the hand-built Satellite of November keeps running next to a new build, both share one allocation; shut it down once the new one exists.
+
 ## 2026-12-07 CET — Host identity checks dropped in both versions (WF5, decided, not implemented)
 
 User decision (2026-12-07 CET): "drop both if no real functionality". Dropped in rhel7 and rhel9: VM UUID/MAC and machine-id comparisons against stored values (`playbooks/new/prepare_satellite_host.yml:76`, `tasks/registration_client.yml:12-13`) and the per-run SSH host-key pin files (`tasks/ssh_pin.yml` and the `always` cleanups in 10 playbooks), with their stored values in `controller_hosts.yaml`. Assessment: none provides demo functionality; fresh rhel9 VMs would fail them, and keeping them would need job-written state. Accepted residual risk (agent note): without host-key pins the jobs use AAP's default (no host key checking) like the other use cases; for rhel9 inside the internal network irrelevant, for the rhel7 workshop hosts reached over the internet small but not zero.
