@@ -1,5 +1,9 @@
 # Design decisions history
 
+## 2026-12-07 CET — rhel7 scope confirmed from the working code (WF5)
+
+Checked on the user's request (both versions worked): the workshop does not need to provide a content view. `playbooks/old/prepare_demo.yml` creates the demo's own lifecycle path (`:56-67`), content view on the workshop's already synchronized repositories (input `sniper_repositories`, `:68-76`), filters and versions, and moves the workshop hosts (`:240`); `playbooks/new/prepare_demo.yml` does the same with the same modules (`:85`, `:98`, `:284`). The rhel9 version additionally enables and synchronizes the repositories (`configure_satellite_content.yml`) and registers the clients (`register_demo_clients.yml`). The "Agent interpretation" of the entry "Scope of the rhel7 version" is thereby confirmed; the rhel7 preparation step stays.
+
 ## 2026-12-07 CET — Scope of the rhel7 version (WF5, decided, not implemented)
 
 User statement (2026-12-07 CET): "The workshop environment is provided completely with satellite and rhel hosts." The rhel7 version therefore builds no infrastructure and manages no Satellite installation or manifest. It automates the demo preparation on the provided Satellite (content view with the date cutoff, lifecycle Test/Prod, client assignment, as `playbooks/old/prepare_demo.yml` does today) and the demo jobs (incremental update, patch, check, promote, full update). Agent interpretation, to correct if the workshop also provides the content view: then the preparation step goes too. Connection values of a workshop (Satellite URL, credentials) are inputs in the private CaC.
