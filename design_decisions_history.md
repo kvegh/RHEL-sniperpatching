@@ -1,5 +1,9 @@
 # Design decisions history
 
+## 2026-12-07 CET — Demo visualization kept as is after the rewrite (WF5, decided)
+
+User decision (2026-12-07 CET): "visualization is kept, it works." `demo/` stays unchanged although its code excerpts and source links show the previous implementation at the pinned commit `2fe10cd` (the published page works; the links resolve through GitHub's rename redirect). Accepted consequence: the demo test "every step has a unique deep link and a real code source" fails locally (1 of 36), because it checks that `playbooks/new/*` exist in the checkout; CI runs the demo tests only when `demo/` changes. Agent proposal to point the page at the new code was not chosen.
+
 ## 2026-12-07 CET — on_demand confirmed with measured patch timings; first rhel9 build and test passed (WF5)
 
 User decision (2026-12-07 CET): the download policy stays `on_demand` (revisit of "Download policy on_demand, measured, then revisited"). Measured on the first build (v35 workflow job 141 "RHEL sniper patching rhel9 - Deploy and test", successful 15:07 CET, all 17 steps):

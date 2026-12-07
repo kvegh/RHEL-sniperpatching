@@ -23,6 +23,11 @@ finding 2 is done at integration because the move to `playbooks/` needs it.
    ga_package_evr, condition, source) in the private inventory; keep if `demo/` needs them.
 10. Nit: `aap-infra.yml:9` documents `usecase_target_aap`, which is unused.
 
+## Demo visualization (kept as is, user decision 2026-12-07)
+
+`demo/` shows code excerpts of the previous implementation at the pinned commit `2fe10cd`; its
+source-existence test fails locally (1 of 36). Revisit only if the page should show the new code.
+
 ## rhel7
 
 Rewrite on hold until a fresh workshop is available (repository `kvegh/RHEL-sniperpatching-rhel7`);
