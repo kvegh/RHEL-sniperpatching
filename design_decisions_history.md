@@ -1,5 +1,9 @@
 # Design decisions history
 
+## 2026-12-07 CET — Demo visualization kept as is (WF5, decided)
+
+User decision (2026-12-07 CET): the GitHub Pages walkthrough (`demo/`, its node tests and `.github/workflows/deploy-demo.yml`) is the visualization of the sniper demo and stays as is; the lean rewrite does not change it.
+
 ## 2026-12-07 CET — Collections from requirements instead of hand-built EEs (WF5, decided, not implemented)
 
 User decision (2026-12-07 CET): no hand-built execution environments. The rhel9 version uses the standard EE and a project `collections/requirements.yml` with `redhat.satellite` and `redhat.satellite_operations`, resolved from the target AAP's hub (as the other use cases). The two Containerfile recipes, their hub EE repositories and syncs (`aap-content/hub_ee_repositories.yaml`) and the two EE objects go. The rhel7 version keeps using the workshop EE (Core 2.15). To check at implementation: whether the collections need Python packages the standard EE lacks.
