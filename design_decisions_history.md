@@ -1,5 +1,9 @@
 # Design decisions history
 
+## 2026-12-07 CET — Hand-built Satellite kept as reference until the automated one works (WF5, decided)
+
+User decision (2026-12-07 CET): the hand-built Satellite (built by an agent for tests, November 2026) stays as a reference; its VM is deleted as soon as the automated clean rhel9 build is functional. Until then both may share the manifest allocation (accepted temporarily).
+
 ## 2026-12-07 CET — Manifest: rhel9 imports the vaulted manifest on every build, rhel7 none (WF5, decided, not implemented)
 
 User decisions (2026-12-07 CET): the rhel7 version manages no manifest (the workshop provides it). The rhel9 version imports the vaulted manifest `vaults/manifests/satellite-manifest.zip.vault` of the private repository on every fresh build with the certified `redhat.satellite.subscription_manifest` module: it is the same local Satellite, only reinstalled, and the manifest stays in the private repository (not shared). Agent note: if the hand-built Satellite of November keeps running next to a new build, both share one allocation; shut it down once the new one exists.
