@@ -151,6 +151,8 @@ Steps without a module, each commented in the playbook:
   "RHEL sniper patching rhel9 - Deploy and test", all 17 steps; build about 37 min,
   test cycle about 21 min). Measured with `on_demand`: targeted CVE patch about 20 s
   (2 s of it download), full cutoff update about 4 min (20 s download).
+- Tested: all 10 catalog CVEs in 9 chronological cycles with interim cutoffs on 2026-12-07
+  (109 jobs, all successful, 19-29 min per cycle); details in the decision history.
 - Tested on one test hypervisor only; a rebuild after "Revert to post-install
   snapshot" is affected by open review finding 1.
 - Open review findings: [TODO.md](TODO.md).

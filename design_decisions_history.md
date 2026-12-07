@@ -1,5 +1,10 @@
 # Design decisions history
 
+## 2026-12-07 CET — Nine-cycle CVE test passed (WF5)
+
+User-requested test (2026-12-07): all 10 catalog CVEs in 9 chronological cycles on v35, driven through the job templates (agent run), started from "Revert to final snapshot" (Job 185). 109 jobs, all successful, no reruns; 17:51-21:27 CET (3 h 36 min, 19-29 min per cycle). Each cycle: targeted (minor update, patch and check Test, promote, patch and check Prod), then patch window (cutoff update with the interim cutoff, full patch and cumulative check on Test and Prod). Final: both clients fully updated to the 2024-11-12 cutoff, all 10 CVEs confirmed fixed on both (Jobs 320, 323); left in that state (not reverted).
+Timings: Satellite steps dominate (minor update 265-489 s, cutoff update 368-407 s). `on_demand`: the Test host pays the first CDN fetch, Prod then reads from the Satellite cache at 64-112 MB/s; targeted patches 14-86 s; worst case the cycle 3 full update on Test, 515 MB at 2.7 MB/s (download 3 min 12 s, patch 5 min 20 s), otherwise downloads took at most 14 s. Limitation: the check output lists only the requested IDs, so "CVE still open before its cycle" is shown indirectly (every targeted Test patch installed packages).
+
 ## 2026-12-07 CET — Demo visualization kept as is after the rewrite (WF5, decided)
 
 User decision (2026-12-07 CET): "visualization is kept, it works." `demo/` stays unchanged although its code excerpts and source links show the previous implementation at the pinned commit `2fe10cd` (the published page works; the links resolve through GitHub's rename redirect). Accepted consequence: the demo test "every step has a unique deep link and a real code source" fails locally (1 of 36), because it checks that `playbooks/new/*` exist in the checkout; CI runs the demo tests only when `demo/` changes. Agent proposal to point the page at the new code was not chosen.
