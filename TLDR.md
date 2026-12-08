@@ -1,6 +1,6 @@
 # RHEL sniper patching (rhel9): quick guide
 
-Version 1.0.0. Full guide: [README.md](README.md). Visualization:
+Version 1.0.1. Full guide: [README.md](README.md). Visualization:
 <https://kvegh.github.io/RHEL-sniperpatching-rhel9/>.
 
 **What:** AAP + Satellite patch one CVE or advisory: minor content view version with

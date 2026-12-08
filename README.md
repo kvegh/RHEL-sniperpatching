@@ -1,6 +1,6 @@
 # RHEL sniper patching (rhel9)
 
-Version **1.0.0** (file [`VERSION`](VERSION)). Quick guide: [TLDR.md](TLDR.md).
+Version **1.0.1** (file [`VERSION`](VERSION)). Quick guide: [TLDR.md](TLDR.md).
 Demo visualization: <https://kvegh.github.io/RHEL-sniperpatching-rhel9/> (source in [`demo/`](demo/README.md)).
 
 ## Purpose
