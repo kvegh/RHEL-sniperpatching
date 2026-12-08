@@ -1,5 +1,20 @@
 # Design decisions history
 
+## Old hand-built sniper VMs removed from production hactar — 2026-12-08 19:24 CET
+
+User decision (2026-12-08 CET, in chat): the rhel9 rewrite passed its tests
+(nine-cycle test with all 10 CVEs), so any existing old Satellite and the old
+demo clients may go. Through AAP ad hoc commands on production AAP (Inventory
+9 "RHEL-sniperpatching NEW", host sniper_satellite_hypervisor = production
+hactar): read-only check (Ad hoc 5694, 5695 — VM listing): the hand-built
+Satellite VM no longer existed (no domain, no disk); Ad hoc 5696 — VM removal:
+`rhelpatchtest1` and `rhelpatchtest2` (shut off, selected by UUID) undefined
+with their disks. No Red Hat unregistration needed (the clients were
+registered to the deleted Satellite). The old "RHEL-sniperpatching NEW" job
+templates and Inventory 9 on production AAP stay unchanged (production AAP
+stays as the reference, user decision of the same day); they have no targets
+any more.
+
 ## 2026-12-08 13:50 CET — VMs by the shared AutoDeploy role rhel_vm, Satellite updated only at creation (1.1.0)
 
 User decisions (2026-12-08 CET, in chat; recorded in the AutoDeploy history entries "Shared VM roles: detailed decisions" and "Shared RHEL and Windows VM roles implemented", private AutoDeploy "Address plan per project"), implemented by an agent, committed locally, not pushed, not run:
