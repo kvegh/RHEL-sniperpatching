@@ -1,5 +1,11 @@
 # Design decisions history
 
+## 2026-12-07 CET — AutoDeploy references follow the rename (no NGNG names)
+
+Follows the user-approved AutoDeploy rename: the vault key `vaulted_controller_credentials_hactar_ng_ansible_ngng_ssh_key_data` is now `vaulted_controller_credentials_hypervisor_ssh_key_data` (`playbooks/aap-infra.yml`); the inventory path and name `AutoDeploy` change in the private repository (0.18.1, `8209543`). Reference rename only, no behaviour change. Not renamed (not part of the rename list): the AutoDeploy vault keys `vaulted_controller_credentials_red_hat_subscription_ngng_*` and `vaulted_controller_credentials_godaddy_dns_ngng_api_token`. Version 1.0.1 (README, TLDR). Implementation commit: `b170f22`.
+User decision (2026-12-07, approved in chat): the AutoDeploy objects lose their NGNG names; "try not to break anything, but don't overengineer; we test later", so a plain atomic rename without transition names or shims.
+Status: prepared locally, not pushed; pushed together with the AutoDeploy rename after the live AAP rename (needs per-run user approval).
+
 ## 2026-12-07 CET — Nine-cycle CVE test passed (WF5)
 
 User-requested test (2026-12-07): all 10 catalog CVEs in 9 chronological cycles on v35, driven through the job templates (agent run), started from "Revert to final snapshot" (Job 185). 109 jobs, all successful, no reruns; 17:51-21:27 CET (3 h 36 min, 19-29 min per cycle). Each cycle: targeted (minor update, patch and check Test, promote, patch and check Prod), then patch window (cutoff update with the interim cutoff, full patch and cumulative check on Test and Prod). Final: both clients fully updated to the 2024-11-12 cutoff, all 10 CVEs confirmed fixed on both (Jobs 320, 323); left in that state (not reverted).
