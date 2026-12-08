@@ -265,11 +265,11 @@
       ansible.builtin.include_role:
         name: redhat.rhel_system_roles.rhc
       vars:
-        rhc_organization: "{{ infra.autodeploy_vault.vaulted_controller_credentials_red_hat_subscription_ngng_org_id }}"
+        rhc_organization: "{{ infra.autodeploy_vault.vaulted_controller_credentials_red_hat_subscription_org_id }}"
         rhc_auth:
           activation_keys:
             keys:
-              - "{{ infra.autodeploy_vault.vaulted_controller_credentials_red_hat_subscription_ngng_activation_key }}"
+              - "{{ infra.autodeploy_vault.vaulted_controller_credentials_red_hat_subscription_activation_key }}"
         rhc_repositories: "{{ satellite.repositories }}"
       no_log: true
 

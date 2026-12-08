@@ -1,9 +1,9 @@
 # Design decisions history
 
-## 2026-12-07 CET — AutoDeploy references follow the rename (no NGNG names)
+## 2026-12-08 05:31 CET — AutoDeploy references follow the rename (no NGNG names)
 
-Follows the user-approved AutoDeploy rename: the vault key `vaulted_controller_credentials_hactar_ng_ansible_ngng_ssh_key_data` is now `vaulted_controller_credentials_hypervisor_ssh_key_data` (`playbooks/aap-infra.yml`); the inventory path and name `AutoDeploy` change in the private repository (0.18.1, `8209543`). Reference rename only, no behaviour change. Not renamed (not part of the rename list): the AutoDeploy vault keys `vaulted_controller_credentials_red_hat_subscription_ngng_*` and `vaulted_controller_credentials_godaddy_dns_ngng_api_token`. Version 1.0.1 (README, TLDR). Implementation commit: `b170f22`.
-User decision (2026-12-07, approved in chat): the AutoDeploy objects lose their NGNG names; "try not to break anything, but don't overengineer; we test later", so a plain atomic rename without transition names or shims.
+Follows the user-approved AutoDeploy rename: the vault key `vaulted_controller_credentials_hactar_ng_ansible_ngng_ssh_key_data` is now `vaulted_controller_credentials_hypervisor_ssh_key_data` (`playbooks/aap-infra.yml`); the inventory path and name `AutoDeploy` change in the private repository (0.18.1, `8209543`). Reference rename only, no behaviour change. Also renamed (same AutoDeploy rename): `vaulted_controller_credentials_red_hat_subscription_org_id` and `..._red_hat_subscription_activation_key` (were `..._red_hat_subscription_ngng_*`; `playbooks/aap-infra.yml`), commit added after the implementation commit. Version 1.0.1 (README, TLDR). Implementation commit: `b170f22`.
+User decision (2026-12-07 evening CET, approved in chat): the AutoDeploy objects lose their NGNG names; "try not to break anything, but don't overengineer; we test later", so a plain atomic rename without transition names or shims.
 Status: prepared locally, not pushed; pushed together with the AutoDeploy rename after the live AAP rename (needs per-run user approval).
 
 ## 2026-12-07 CET — Nine-cycle CVE test passed (WF5)
