@@ -1,5 +1,20 @@
 # Design decisions history
 
+## 2026-12-08 13:50 CET — VMs by the shared AutoDeploy role rhel_vm, Satellite updated only at creation (1.1.0)
+
+User decisions (2026-12-08 CET, in chat; recorded in the AutoDeploy history entries "Shared VM roles: detailed decisions" and "Shared RHEL and Windows VM roles implemented", private AutoDeploy "Address plan per project"), implemented by an agent, committed locally, not pushed, not run:
+- `playbooks/aap-infra.yml`: the creation of the Satellite and the two clients (DHCP reservation, image copy, resize, virt-customize, virt-install) and the "Prepare a new Satellite VM" play (wait, rhc with repositories, growpart, filesystem) are replaced by the AutoDeploy role `rhel_vm` and its `setup` entry point on `rhel_vm_created`; the replaced code is deleted. Kept here: the Satellite lifecycle guard (stop on a Satellite VM without the final snapshot) before the role, the manifest copy for a new Satellite after the setup.
+- Satellite registered with its repositories and fully updated by the role when it is created; afterwards only through `satellite-maintain`. So the update and reboot in `playbooks/satellite-prepare.yml` (old :42-59) are removed; the step keeps the built-Satellite stop and the swap. Clients: `register: false` (private 0.21.0), so neither registered nor updated; they stay at RHEL 9.4 GA.
+- Disk files were already `<VM name>.qcow2`: `vms-destroy.yml` unchanged. Addresses unchanged (.50-.52 inside the sniper range .50-.59).
+- Stale header comment "RHEL 9.8 image" (`aap-infra.yml:24`) fixed (RHEL 9.9); README and TLDR follow.
+Agent choices:
+- The guard lists the VMs with `community.libvirt.virt list_vms` (was `virsh list`).
+- The new clients now pass the role's setup too: only the SSH wait runs (no disk_size, register false); before they got nothing after creation.
+- Satellite entry without `image` (role default RHEL 9.9) and without `root` (role reads the root device).
+- Private job template description "Prepare Satellite host" follows (no update).
+Verification: YAML load; `ansible-playbook --syntax-check` of `aap-infra.yml`, `satellite-prepare.yml`, `vms-destroy.yml` in `localhost/ee-proj-aap-cac:2.0.0` with the AutoDeploy roles path and community.libvirt 2.4.0; grep: no `RHEL 9.8`, `satellite.root`, `sniper_new_satellite` left. Only the full hardware-reset test can show: the role's update on the Satellite with the Satellite repositories enabled (and the following Satellite 6.19 install on the updated 9.9), the clients staying at 9.4 GA, the deployer's one-hour limit with the update now in the infra node.
+Version 1.1.0 (README, TLDR). Implementation commit: this commit.
+
 ## 2026-12-08 05:31 CET — AutoDeploy references follow the rename (no NGNG names)
 
 Follows the user-approved AutoDeploy rename: the vault key `vaulted_controller_credentials_hactar_ng_ansible_ngng_ssh_key_data` is now `vaulted_controller_credentials_hypervisor_ssh_key_data` (`playbooks/aap-infra.yml`); the inventory path and name `AutoDeploy` change in the private repository (0.18.1, `8209543`). Reference rename only, no behaviour change. Also renamed (same AutoDeploy rename): `vaulted_controller_credentials_red_hat_subscription_org_id` and `..._red_hat_subscription_activation_key` (were `..._red_hat_subscription_ngng_*`; `playbooks/aap-infra.yml`), commit added after the implementation commit. Version 1.0.1 (README, TLDR). Implementation commit: `b170f22`.

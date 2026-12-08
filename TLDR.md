@@ -1,6 +1,6 @@
 # RHEL sniper patching (rhel9): quick guide
 
-Version 1.0.1. Full guide: [README.md](README.md). Visualization:
+Version 1.1.0. Full guide: [README.md](README.md). Visualization:
 <https://kvegh.github.io/RHEL-sniperpatching-rhel9/>.
 
 **What:** AAP + Satellite patch one CVE or advisory: minor content view version with
@@ -8,7 +8,8 @@ the fix to Test, patch and check Test, promote to Prod, patch and check Prod. La
 routine update moves the erratum date cutoff.
 
 **Where:** a Satellite and two RHEL 9.4 GA clients (Test, Prod) on the test
-hypervisor, created by the AutoDeploy use case deployer. A built Satellite (final
+hypervisor, created by the AutoDeploy use case deployer with the shared role `rhel_vm`
+(Satellite updated at creation, clients stay at 9.4 GA). A built Satellite (final
 snapshot) is never changed by a deployment; only "Destroy VMs" removes it.
 
 **Deploy:**

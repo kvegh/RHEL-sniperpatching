@@ -1,7 +1,9 @@
 ---
-# Prepare the Satellite host for the installation: RHEL fully updated
-# (rebooted when needed) and swap. First build step of the workflow
-# "RHEL sniper patching rhel9 - Deploy and test".
+# Prepare the Satellite host for the installation: swap. First build step of
+# the workflow "RHEL sniper patching rhel9 - Deploy and test". RHEL was fully
+# updated when the VM was created (playbooks/aap-infra.yml, shared role
+# rhel_vm); afterwards the Satellite is updated only through
+# satellite-maintain (user decision 2026-12-08).
 #
 # Stops when the Satellite is already built (final snapshot): a deployment
 # never changes a built Satellite (user decision 2026-12-06). Use the demo job
@@ -9,8 +11,8 @@
 #
 # Inventory: hypervisor, group sniper_satellite (host name = <libvirt VM
 # name>.<internal domain>). Variables: sniper_snapshots, sniper_swap_file,
-# sniper_swap_size, sniper_reboot_timeout. The VM was registered with the
-# Satellite repositories by playbooks/aap-infra.yml.
+# sniper_swap_size. The VM was registered with the Satellite repositories by
+# playbooks/aap-infra.yml.
 
 - name: Stop when the Satellite is already built
   hosts: hypervisor
@@ -39,25 +41,6 @@
   gather_facts: false
   become: true
   tasks:
-    - name: Update RHEL completely before the Satellite installation
-      ansible.builtin.dnf:
-        name: "*"
-        state: latest
-        update_only: true
-
-    # No module reports whether an update needs a reboot. rc 1: reboot needed.
-    - name: Check whether the update needs a reboot
-      ansible.builtin.command:
-        argv: [dnf, needs-restarting, --reboothint]
-      register: sniper_reboot_hint
-      changed_when: false
-      failed_when: sniper_reboot_hint.rc not in [0, 1]
-
-    - name: Reboot after the update
-      ansible.builtin.reboot:
-        reboot_timeout: "{{ sniper_reboot_timeout }}"
-      when: sniper_reboot_hint.rc == 1
-
     # The Satellite guide asks for swap; the RHEL KVM image has none. No module
     # creates or formats a swap file: three commands, each only for a new file.
     - name: Allocate the swap file
