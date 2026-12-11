@@ -1,5 +1,18 @@
 # Design decisions history
 
+## Generalize target details in two historical entries — 2026-12-11 18:26 CET
+
+A reader identified protected environment-specific identifiers in the December 8
+legacy-VM removal and shared-role implementation entries. Generalize concrete
+target names and allocation details in those two entries while preserving their
+decision dates, approved scope, recorded checks, outcomes and implementation
+context. Existing private configuration/history retains required environment
+settings; retired target names are not needed to continue the project. This is
+a bounded public-document correction, not a broad audit or a Git-history rewrite.
+Earlier commits still contain the original text; this change makes no claim to
+remove already published information from history or other copies. No runtime,
+credential or release change. The next provenance entry records the fix commit.
+
 ## Quick-guide correction implementation reference — 2026-12-11 18:21 CET
 
 Implementation commit: `9332350c770e04aeddac42e54bee06ee60d8f00b`. Documentation only: TLDR status
@@ -77,27 +90,28 @@ and linked live Beads records reconciled. No AAP/VM operations, secret-file read
 recreation test or formal code review. Documentation implementation commit will
 be recorded in the following provenance entry.
 
-## Old hand-built sniper VMs removed from production hactar — 2026-12-08 19:24 CET
+## Old hand-built sniper VMs removed from production — 2026-12-08 19:24 CET
 
 User decision (2026-12-08 CET, in chat): the rhel9 rewrite passed its tests
-(nine-cycle test with all 10 CVEs), so any existing old Satellite and the old
-demo clients may go. Through AAP ad hoc commands on production AAP (Inventory
-9 "RHEL-sniperpatching NEW", host sniper_satellite_hypervisor = production
-hactar): read-only check (Ad hoc 5694, 5695 — VM listing): the hand-built
-Satellite VM no longer existed (no domain, no disk); Ad hoc 5696 — VM removal:
-`rhelpatchtest1` and `rhelpatchtest2` (shut off, selected by UUID) undefined
-with their disks. No Red Hat unregistration needed (the clients were
-registered to the deleted Satellite). The old "RHEL-sniperpatching NEW" job
-templates and Inventory 9 on production AAP stay unchanged (production AAP
-stays as the reference, user decision of the same day); they have no targets
-any more.
+(nine-cycle test with all 10 CVEs), so any existing old Satellite and demo
+clients may go. Through bounded AAP ad hoc operations on the production
+controller's legacy demo inventory: Ad hoc jobs 5694 and 5695 — VM listing
+confirmed that the hand-built Satellite VM no longer existed (no domain or disk).
+Ad hoc job 5696 — retired demo-client removal undefined the two shut-off clients,
+selected by UUID, with their disks. No Red Hat unregistration was needed because
+the clients were registered to the deleted Satellite.
+
+The legacy demo job templates and inventory on the production controller stayed
+unchanged as a reference (user decision of the same day); they no longer had
+targets. Concrete retired target identities are omitted from this public history.
+Required environment configuration belongs in the existing private companion.
 
 ## 2026-12-08 13:50 CET — VMs by the shared AutoDeploy role rhel_vm, Satellite updated only at creation (1.1.0)
 
 User decisions (2026-12-08 CET, in chat; recorded in the AutoDeploy history entries "Shared VM roles: detailed decisions" and "Shared RHEL and Windows VM roles implemented", private AutoDeploy "Address plan per project"), implemented by an agent, committed locally, not pushed, not run:
 - `playbooks/aap-infra.yml`: the creation of the Satellite and the two clients (DHCP reservation, image copy, resize, virt-customize, virt-install) and the "Prepare a new Satellite VM" play (wait, rhc with repositories, growpart, filesystem) are replaced by the AutoDeploy role `rhel_vm` and its `setup` entry point on `rhel_vm_created`; the replaced code is deleted. Kept here: the Satellite lifecycle guard (stop on a Satellite VM without the final snapshot) before the role, the manifest copy for a new Satellite after the setup.
 - Satellite registered with its repositories and fully updated by the role when it is created; afterwards only through `satellite-maintain`. So the update and reboot in `playbooks/satellite-prepare.yml` (old :42-59) are removed; the step keeps the built-Satellite stop and the swap. Clients: `register: false` (private 0.21.0), so neither registered nor updated; they stay at RHEL 9.4 GA.
-- Disk files were already `<VM name>.qcow2`: `vms-destroy.yml` unchanged. Addresses unchanged (.50-.52 inside the sniper range .50-.59).
+- Disk files were already `<VM name>.qcow2`: `vms-destroy.yml` unchanged. The existing address allocation was preserved; exact values remain in private configuration/history.
 - Stale header comment "RHEL 9.8 image" (`aap-infra.yml:24`) fixed (RHEL 9.9); README and TLDR follow.
 Agent choices:
 - The guard lists the VMs with `community.libvirt.virt list_vms` (was `virsh list`).
