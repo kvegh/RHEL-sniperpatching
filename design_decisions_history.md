@@ -1,5 +1,17 @@
 # Design decisions history
 
+## Continuation documentation implementation reference — 2026-12-11 18:17 CET
+
+Implementation commit: `67fbf31da113f8955b8fbf60b98a645ace0241ed`. It updates the README and existing
+continuation/decision documentation only; release metadata and executable content
+are unchanged. New relative links, documentation-only diff scope, whitespace and
+added-content privacy checks passed. Historical failures and verification limits
+remain explicit. No deployment, formal review or recreation test was performed.
+
+Publication is completed only when SSH push and independent remote-main readback
+match the final documentation commit; the local implementation commit alone is
+not evidence of publication.
+
 ## Continuation knowledge and publication boundaries — 2026-12-11 18:15 CET
 
 User decision (2026-12-11 CET, time not independently retained here): keep the
