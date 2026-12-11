@@ -1,5 +1,45 @@
 # Design decisions history
 
+## Continuation knowledge and publication boundaries — 2026-12-11 18:15 CET
+
+User decision (2026-12-11 CET, time not independently retained here): keep the
+information needed to understand and continue the selected projects in their
+owning repositories; retain necessary context including importance 4–10 and
+missing decisions. Use existing documentation and protected inputs; no chat
+backup or shared Dolt service is the recovery baseline. Beads remains the live
+tracker. This is documentation work, not new deployment or review authority.
+
+Reconciliation, not a new design choice:
+
+- Shared-role source `35325a396b630376ec5cbe8dbb90e150725bf2b5` is published.
+  The 2026-12-08 "not pushed, not run" entry is superseded as a status statement
+  by publication and the later December 9 full-rebuild evidence linked in README.
+  Workflow 131 — RHEL sniper patching rhel9 - Deploy and test passed 18 nodes,
+  02:27–03:24 CET; the demo VMs were powered off afterwards. This extends live
+  evidence for the published shared-role baseline, not later generic retirement.
+- The user-selected generic retirement direction is recorded in local source
+  commit `8bddfef955efc46f1fb77506a73eee083f7a76aa` (1.2.0) and private
+  `7dbeeb95f31922bc31c0493d621338441fc691c7` (0.22.0), dated 2026-12-09.
+  Their histories attribute the decision to December 8/9 discussions; exact
+  individual decision times are unknown. Shared AutoDeploy owns generic shutdown
+  and retirement; retirement removes live resources and does not rewrite Git CaC.
+  Those sniper integration commits are descendants of the published baselines
+  but not on remote main, and executable/configuration diffs remain. Preserve
+  them as unpublished work; this change publishes only the continuation context.
+  Their later live acceptance is not established by this review.
+- The 2026-11-09 11:51 CET request for a future 2026-advisory refresh is retained
+  in TODO as unresolved future intent. The later historical RHEL 9.4 choice
+  remains implemented; no new catalog direction or target was selected here.
+- User statements on 2026-12-07 at 13:27 and 21:18 CET deferred the general
+  after-rewrite review. Keep the concrete TODO findings, including the copied
+  RHEL7 paths, distinct from successful functional tests and formal acceptance.
+
+Verification: current remote-main baselines fetched through SSH into isolated
+worktrees; existing documentation, source, selected native conversation messages
+and linked live Beads records reconciled. No AAP/VM operations, secret-file reads,
+recreation test or formal code review. Documentation implementation commit will
+be recorded in the following provenance entry.
+
 ## Old hand-built sniper VMs removed from production hactar — 2026-12-08 19:24 CET
 
 User decision (2026-12-08 CET, in chat): the rhel9 rewrite passed its tests

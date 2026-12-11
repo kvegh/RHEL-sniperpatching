@@ -41,3 +41,20 @@ Done 2026-12-07: `kvegh/RHEL-sniperpatching-rhel7` 0.0.1, derived from this repo
 playbooks at `394de33`, setup playbook for the workshop AAP; setup, preparation and four demo
 cycles passed in a workshop (see its `design_decisions_history.md`). Open: check on a fresh
 workshop that host and object names are identical; then `playbooks/old/` can go.
+
+## Historical future direction requiring reconciliation
+
+On 2026-11-09, the user requested a future refresh with current 2026 security
+advisories (PHP, kernel and SSH as examples). The December rewrite later selected
+the historical RHEL 9.4 baseline and catalog deliberately. No explicit withdrawal
+or reaffirmation of the earlier idea after that choice was found. Keep it as
+future discussion context, not an active requirement or a claim that the current
+catalog is defective. Before adopting it, resolve the intended release/baseline,
+repository entitlement and host applicability with the user. Source: the direct
+November 9 request in the Security RHEL Patching conversation and its existing
+backlog record `bead-wd-v2w7`; live status remains in Beads.
+
+The general after-rewrite review was explicitly deferred by the user on
+2026-12-07. It includes the copied RHEL7 playbooks. The findings above remain
+findings against their stated revision until individually checked; later functional
+success does not close them or authorize starting a formal review.

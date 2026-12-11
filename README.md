@@ -3,6 +3,74 @@
 Version **1.1.0** (file [`VERSION`](VERSION)). Quick guide: [TLDR.md](TLDR.md).
 Demo visualization: <https://kvegh.github.io/RHEL-sniperpatching-rhel9/> (source in [`demo/`](demo/README.md)).
 
+## Continuation and evidence
+
+Read this README, [TLDR.md](TLDR.md), [process](docs/process.md),
+[known findings](TODO.md) and [decision history](design_decisions_history.md) together.
+The private companion supplies deployment configuration and protected operational
+context; the RHEL7 project supplies its own public workshop setup. Historical
+OLD/NEW directories and earlier handovers describe previous implementations.
+
+This documentation review starts from published source `d8381de` (1.1.0) and private
+configuration `587fce7` (0.21.0). It changes no executable content or release version.
+The shared `rhel_vm` integration is published (`35325a3`); older history saying
+"not pushed, not run" describes the moment of that entry, not its later outcome.
+
+Later recorded functional evidence: on 2026-12-09, the use-case import passed,
+then **Workflow 131 — RHEL sniper patching rhel9 - Deploy and test** passed all
+18 nodes, 02:27–03:24 CET, including the final snapshot revert. This extends the
+December 7 evidence below to a later full-platform rebuild using the shared VM
+role. Source: [AutoDeploy history, full rebuild](https://github.com/kvegh/aap-autodeploy-configascode/blob/66c660ca4edb01c0d63b31989771ebae604e14c2/design_decisions_history.md#L428).
+The demo VMs were subsequently powered off to free resources. This is historical
+evidence; current availability and identities need fresh verification within an
+authorized operational scope. It establishes neither formal review acceptance
+nor acceptance of subsequent changes.
+
+On 2026-12-10, the homepage owner repaired links after the repository/Pages rename;
+five deployed HTTP check groups and 17 walkthrough interaction checks passed.
+See [homepage repair evidence](https://github.com/kvegh/kvegh.github.io/blob/a58a0e1caba58b5a94d99ebf56a5f1080e75b5d2/design_decisions_history.md#L286).
+That repair did not change this walkthrough. Strict deployed/source comparison
+still differed on three repository links in HTML; the separate local model
+source-path failure reflects intentionally pinned old implementation excerpts.
+Neither observation establishes a new automation defect. Actual browser rendering
+remains unverified; the user declined browser installation.
+
+A separate local integration commit `8bddfef955efc46f1fb77506a73eee083f7a76aa`
+(working version 1.2.0; private companion `7dbeeb95f31922bc31c0493d621338441fc691c7`,
+0.22.0) replaces the project destroy job with AutoDeploy's generic retirement.
+As checked on 2026-12-11, both are absent from published `main`, and their actual
+playbook/configuration changes are absent too. The instructions below describe
+published 1.1.0. Before continuing that integration, reconcile both source and
+private changes with the shared owner and obtain its actual verification outcome;
+do not assume the generic retirement path is accepted from the earlier demo tests.
+These unpublished changes are a repository-only recovery gap if the local commits
+are lost. This documentation publication does not publish or activate them.
+
+Intended migration to reconcile: use **AutoDeploy - Shutdown VMs** and
+**AutoDeploy - Retire VMs**, selecting the RHEL sniper patching use case and its
+VMs, instead of the project-owned destroy job. The generic retirement unregisters
+a reachable Satellite from Red Hat, then removes VM disks/snapshots, DHCP entries,
+AAP inventory hosts and any owned DNS records; it leaves declarative Git CaC
+intact for redeployment. The clients remain `register: false` in generic setup.
+Affected source entry points are `playbooks/aap-infra.yml`,
+`playbooks/satellite-prepare.yml` and removal of `playbooks/vms-destroy.yml`;
+private template/catalog alignment must land with them. Preserve the existing
+built-Satellite guard and cold snapshots. Shared generic-job availability and
+actual lifecycle acceptance are dependencies, not proved by the December 9 demo.
+Commit references provide provenance; their unpublished bytes cannot be recovered
+from remote main. The published baseline remains the documented working baseline.
+
+AutoDeploy owns shared VM creation/setup. Its roles follow `main` without an
+independent pin; changes must be coordinated with consumers. Setup applies only
+to VMs created in that run. Preserve the RHEL 9.4 demo-client exception even when
+the general image advances. See [shared-role decisions](https://github.com/kvegh/aap-autodeploy-configascode/blob/66c660ca4edb01c0d63b31989771ebae604e14c2/design_decisions_history.md#L622)
+and the later implementation/test entries in that history.
+
+The recovery baseline is owning Git repositories plus established protected
+inputs, not restored conversations, a task-database export or a new shared Dolt
+service. Beads remains the live tracker. Documentation does not transfer past
+execution approvals or prove a fresh-agent recreation; that remains unverified.
+
 ## Purpose
 
 Ansible Automation Platform (AAP) and Red Hat Satellite patch one security fix
@@ -168,5 +236,6 @@ Steps without a module, each commented in the playbook:
 - [TODO.md](TODO.md) - open review findings.
 - [design_decisions_history.md](design_decisions_history.md) - decisions and commits.
 - [kvegh/RHEL-sniperpatching-rhel7](https://github.com/kvegh/RHEL-sniperpatching-rhel7) -
-  the remote workshop version (RHEL 7.9 clients on a provided Satellite), on hold;
-  `playbooks/old/` here is its reference until then.
+  the implemented workshop version (RHEL 7.9 clients on a provided Satellite);
+  its own README records setup, four tested cycles and remaining limits.
+  `playbooks/old/` here is historical reference code.
