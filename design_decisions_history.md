@@ -1,5 +1,14 @@
 # Design decisions history
 
+## Historical target-detail correction implementation reference — 2026-12-11 18:26 CET
+
+Fix commit: `d1f9131ca867b517832d0384788f254ff59cbe02`. The bounded two-entry check confirms that
+concrete target names and allocation fragments were generalized while decision
+dates, scope and observed results remain. Only this public decision-history file
+changed; added-content privacy and whitespace checks passed. This does not
+sanalyze unrelated entries or remove previous Git objects. Release remains 1.1.0;
+no runtime verification or deployment was performed.
+
 ## Generalize target details in two historical entries — 2026-12-11 18:26 CET
 
 A reader identified protected environment-specific identifiers in the December 8
