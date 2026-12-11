@@ -1,5 +1,12 @@
 # Design decisions history
 
+## Quick-guide correction implementation reference — 2026-12-11 18:21 CET
+
+Implementation commit: `9332350c770e04aeddac42e54bee06ee60d8f00b`. Documentation only: TLDR status
+corrected, TODO suggestion dated accurately and the reason recorded above. The
+bounded linked-entrypoint status check, relative links and whitespace passed;
+no runtime test or new live-state claim. Application release remains 1.1.0.
+
 ## Correct the linked quick-guide status — 2026-12-11 18:21 CET
 
 A fresh-context reader found that TLDR still claimed syntax-only verification
