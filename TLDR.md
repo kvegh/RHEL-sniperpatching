@@ -23,6 +23,21 @@ update" -> full "Patch host"/"Check patch" -> "Revert to final snapshot".
 
 **Configuration:** private repository only; this repository has code, no values.
 
-**Status:** syntax-checked only; the first live build is pending. Open findings in
-[TODO.md](TODO.md). Workshop version (RHEL 7.9): kvegh/RHEL-sniperpatching-rhel7,
-on hold.
+**Recorded verification:** the first live build and 17-step test passed on
+2026-12-07, followed by nine chronological cycles covering all ten catalog CVEs
+(109 successful jobs). On 2026-12-09, **Workflow 131 — RHEL sniper patching rhel9 -
+Deploy and test** passed all 18 nodes after the shared-role integration and reverted
+to the final snapshot. The demo VMs were then deliberately powered off.
+See [evidence and owning-source references](README.md#continuation-and-evidence).
+
+**Continuation limits:** current availability and identities were not checked by
+the documentation review. Fresh-agent recreation is unverified; the general
+after-rewrite review remains deferred, with findings in [TODO.md](TODO.md).
+The later generic Shutdown/Retire VMs migration is local, unpublished and lacks
+established acceptance here. The steps above describe published 1.1.0; reconcile
+both public and private migration changes before adopting the later path.
+Documentation does not grant deployment, cleanup or test authority.
+
+**Workshop version:** [RHEL 7.9 implementation](https://github.com/kvegh/RHEL-sniperpatching-rhel7)
+has its own setup and four recorded successful cycles; its README distinguishes
+that historical evidence from current workshop availability and remaining limits.

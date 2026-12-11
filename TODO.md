@@ -17,7 +17,8 @@ finding 2 is done at integration because the move to `playbooks/` needs it.
 5. Rule: `demo-minor-update.yml:105` fixed `timeout: 3600` in public code (config value).
 6. Simplification: `demo-prepare.yml:79`, `demo-cutoff-update.yml:43` repeat the module default `types`.
 7. Simplification: `aap-infra.yml:49-52` checks the deployer version (not needed).
-8. Simplification (verify in the first build): `demo-prepare.yml:111-116` content overrides
+8. Simplification (pre-first-build review suggestion; necessity still to be assessed):
+   `demo-prepare.yml:111-116` content overrides
    probably unnecessary; then `community.general` leaves the job templates.
 9. Simplification: CVE catalog fields no playbook reads (severity, cvss3, fix_date,
    ga_package_evr, condition, source) in the private inventory; keep if `demo/` needs them.

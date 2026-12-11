@@ -1,5 +1,23 @@
 # Design decisions history
 
+## Correct the linked quick-guide status — 2026-12-11 18:21 CET
+
+A fresh-context reader found that TLDR still claimed syntax-only verification
+and a pending first live build, contradicting the dated successes in README.
+The initial continuation documentation review missed that linked entry point.
+Correct TLDR to retain the December 7 first build/nine-cycle evidence and the
+December 9 18-node shared-role workflow success, followed by deliberate shutdown.
+Keep current availability, fresh-agent recreation, formal review and unpublished
+generic retirement acceptance distinct and unverified where applicable. Replace
+the stale RHEL7 implementation hold with its recorded implementation/test scope.
+
+A bounded check of README-linked current entry points (README, TLDR, TODO, process
+and demo README) found no other pending-first-live-run claim. The TODO's old
+"verify in the first build" simplification is now labelled as the pre-first-build
+review suggestion it was; this does not close or validate that finding. No new
+architecture decision, release, code, deployment or runtime test. The next
+provenance entry records this correction's implementation commit.
+
 ## Continuation documentation implementation reference — 2026-12-11 18:17 CET
 
 Implementation commit: `67fbf31da113f8955b8fbf60b98a645ace0241ed`. It updates the README and existing
