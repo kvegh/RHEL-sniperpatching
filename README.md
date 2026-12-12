@@ -1,7 +1,32 @@
 # RHEL sniper patching (rhel9)
 
-Version **1.1.0** (file [`VERSION`](VERSION)). Quick guide: [TLDR.md](TLDR.md).
+## AutoDeploy standard inventory reader — 2026-12-12 17:49 CET source preparation
+
+Working source **1.1.1** reads the shared AutoDeploy configuration from the
+standard private inventory's `all.vars`, replacing the former CoP inventory
+object selector. Use matching private companion **0.23.0** and AutoDeploy's
+Git-inventory migration together; the private infra input supplies the relative
+path. No copy of shared network/account/key settings is introduced. Existing
+secret handling, VM decisions and the separate pending generic lifecycle
+integration are preserved.
+
+The actual production include/read tasks passed in the cached AAP EE
+(ansible-core 2.20.10, Python 3.12.15) against the full migrated AutoDeploy
+inventory and a fixture with an unrelated undefined runtime-only template:
+selected values are read without prematurely rendering unrelated templates.
+An older local core 2.16 eagerly templates that scenario and is not the selected
+runtime. No remote connection, live deployment, new dependency or application
+change was part of these source checks. Publication and deployed functional
+acceptance remain separate. Existing functional procedures below still apply
+after an authorized deployment; historic results do not prove this revision.
+
+Version **1.1.1** (file [`VERSION`](VERSION)). Quick guide: [TLDR.md](TLDR.md).
 Demo visualization: <https://kvegh.github.io/RHEL-sniperpatching-rhel9/> (source in [`demo/`](demo/README.md)).
+
+Full `aap-infra.yml` syntax also passed in the cached target EE with copies of
+the already installed local collections and shared AutoDeploy roles. This checks
+syntax, not execution against a hypervisor.
+
 
 ## Continuation and evidence
 

@@ -1,5 +1,27 @@
 # Design decisions history
 
+## Read AutoDeploy standard inventory (1.1.1) — 2026-12-12 17:49 CET
+
+Verification follow-up, 2026-12-12 17:52 CET documentation: full public
+`aap-infra.yml` syntax passed in cached core2.20.10 with already installed local
+collections/shared roles copied into an owned offline fixture. The cached EE
+alone lacked `community.libvirt`; no installation or download was performed.
+
+The user resumed the previously selected private Git inventory rollout. Its
+AutoDeploy data moves from CoP object variables to standard inventory
+`all.vars`; this paired consumer correction selects that mapping directly,
+retaining the existing shared-value inputs and secret handling. The matching
+private 0.23.0 infra input supplies the new relative path; the obsolete
+inventory-object name selector is removed. No application, VM lifecycle,
+credential source or target-selection decision changed.
+
+Actual production read/select tasks passed under cached AAP EE core2.20.10
+(Python3.12.15) with canonical new inventory and an unrelated undefined
+runtime-template fixture. Older local core2.16 fails the lazy-template case,
+so no support for that older core is claimed. No live apply, deployment or
+application test ran. This source preparation is not publication or formal
+review acceptance. Implementation commit will be added after coordinated commit.
+
 ## Historical target-detail correction implementation reference — 2026-12-11 18:26 CET
 
 Fix commit: `d1f9131ca867b517832d0384788f254ff59cbe02`. The bounded two-entry check confirms that

@@ -68,9 +68,8 @@
         name: autodeploy_vault
       no_log: true
 
-    # include_vars, not lookup + from_yaml: the file has !unsafe values, which
-    # only Ansible's own loader reads. Templating is lazy, so only the values
-    # picked below are evaluated.
+    # Read the standard private inventory. Only selected shared inputs are used;
+    # runtime hosts and variables are owned by AutoDeploy's SCM inventory.
     - name: Load the AutoDeploy inventory file
       ansible.builtin.include_vars:
         file: "{{ autodeploy_secrets_dir }}/{{ sniper_infra_autodeploy_inventory.file }}"
@@ -85,8 +84,7 @@
         sniper_vms: "{{ [sniper_infra_satellite] + sniper_infra_clients }}"
       vars:
         shared: >-
-          {{ (autodeploy_inventory_file.controller_inventories
-              | selectattr('name', 'equalto', sniper_infra_autodeploy_inventory.name) | first).variables }}
+          {{ autodeploy_inventory_file.all.vars }}
 
     # SSH needs the private key as a file; it lives only in this run's
     # temporary directory and the last play removes it.
