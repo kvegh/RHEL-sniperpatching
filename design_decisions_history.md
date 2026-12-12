@@ -2,6 +2,8 @@
 
 ## Read AutoDeploy standard inventory (1.1.1) — 2026-12-12 17:49 CET
 
+Implementation commit for the source changes in this entry: `03e207f14c37f8dc34456cd1099d69c1abacfdfc`.
+
 Verification follow-up, 2026-12-12 17:52 CET documentation: full public
 `aap-infra.yml` syntax passed in cached core2.20.10 with already installed local
 collections/shared roles copied into an owned offline fixture. The cached EE
